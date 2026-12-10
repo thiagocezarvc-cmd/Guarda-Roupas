@@ -145,18 +145,37 @@ function lookCard(ids,o,lk){
     photoBox(ids,o));
 }
 
-let target=null,asking=null;
+let target=null,asking=null,tripSel="stock",newTrip=false;
+const DOW=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+function customDays(t){const out=[],a=new Date(t.start+"T12:00"),b=new Date(t.end+"T12:00");
+  for(let d=new Date(a),n=0;d<=b&&n<31;d.setDate(d.getDate()+1),n++)out.push([t.id+"_"+n,DOW[d.getDay()]+" "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0"),"",""]);
+  return out}
+const myTrips=()=>docs("mytrip-").map(([k,d])=>({...d,id:k.slice(7)}));
 const check=(k,text)=>el("label",{class:"pk"+(mine[k]?" done":"")},el("input",{type:"checkbox",checked:!!mine[k],onchange:e=>save(k,e.target.checked?{ok:1}:null)}),text);
 const views={
 trip(){
-  title("Viagens","São Paulo · Experiência Stock Car, 11 a 14/12");
-  $.append(el("div",{class:"note"},"Mala de mão de até 10 kg: 5 camisetas e polos, 1 suéter, 3 calças e 2 pares de sapato (vá com o tênis preto no pé). Chuva nos dois dias de autódromo, então capa leve na mochila. A previsão do guia é de longo prazo; confira perto da viagem."));
+  const mt=myTrips(),cur=mt.find(t=>t.id===tripSel),isStock=!cur;
+  title("Viagens",isStock?"São Paulo · Experiência Stock Car, 11 a 14/12":cur.name);
+  $.append(el("div",{class:"chips"},el("button",{class:isStock&&!newTrip?"on":null,onclick:()=>{tripSel="stock";newTrip=false;render()}},"Stock Car SP"),...mt.map(t=>el("button",{class:t.id===tripSel&&!newTrip?"on":null,onclick:()=>{tripSel=t.id;newTrip=false;render()}},t.name)),el("button",{class:newTrip?"on":null,onclick:()=>{newTrip=true;render()}},"+ Nova viagem")));
+  if(newTrip){
+    const nm=el("input",{type:"text",placeholder:"Destino, ex.: Rio de Janeiro",maxlength:40}),d1=el("input",{type:"date"}),d2=el("input",{type:"date"}),msg=el("p",{class:"cutmsg"});
+    $.append(el("div",{class:"card"},el("b",{},"Nova viagem"),el("label",{},"Destino",nm),el("label",{},"Ida",d1),el("label",{},"Volta",d2),msg,
+      el("div",{class:"row"},el("button",{onclick:async()=>{
+        if(!nm.value.trim()||!d1.value||!d2.value){msg.textContent="Preencha destino, ida e volta.";return}
+        if(d2.value<d1.value){msg.textContent="A volta precisa ser depois da ida.";return}
+        const id="t"+Date.now().toString(36);await save("mytrip-"+id,{name:nm.value.trim(),start:d1.value,end:d2.value});tripSel=id;newTrip=false;render()}},"Criar viagem"),
+        el("button",{class:"ghost",onclick:()=>{newTrip=false;render()}},"Cancelar"))));
+    return;
+  }
+  if(!isStock)$.append(el("div",{class:"note"},"Escolha um look para o dia e para a noite de cada data. A lista de mala abaixo é montada com as peças desses looks."));
+  if(isStock)$.append(el("div",{class:"note"},"Mala de mão de até 10 kg: 5 camisetas e polos, 1 suéter, 3 calças e 2 pares de sapato (vá com o tênis preto no pé). Chuva nos dois dias de autódromo, então capa leve na mochila. A previsão do guia é de longo prazo; confira perto da viagem."));
   const m=new Map(items().map(i=>[i.id,i])),need=new Set();
-  if(docs("trip-").length)$.append(el("div",{class:"row"},el("button",{onclick:()=>docs("trip-").forEach(([k])=>save(k,null))},"Voltar à minha indicação")));
-  for(const[day,label,wx,ag]of DAYS){
-    $.append(el("h3",{class:"day"},label),el("p",{class:"wx"},wx),el("p",{class:"ag"},ag));
+  const days=isStock?DAYS:customDays(cur);
+  if(isStock&&docs("trip-").length)$.append(el("div",{class:"row"},el("button",{onclick:()=>docs("trip-").forEach(([k])=>save(k,null))},"Voltar à minha indicação")));
+  for(const[day,label,wx,ag]of days){
+    $.append(el("h3",{class:"day"},label),...(wx?[el("p",{class:"wx"},wx)]:[]),...(ag?[el("p",{class:"ag"},ag)]:[]));
     for(const[sl,sn]of Object.entries(SLOT)){
-      const k="trip-"+day+"-"+sl,own=mine[k],d=own?(own.off?null:own):REC[day+"-"+sl],a=d?d.ids.map(id=>m.get(id)).filter(Boolean):[];
+      const k="trip-"+day+"-"+sl,own=mine[k],d=own?(own.off?null:own):(isStock?REC[day+"-"+sl]:null),a=d?d.ids.map(id=>m.get(id)).filter(Boolean):[];
       a.forEach(i=>need.add(i.id));
       const box=el("div",{class:"slot"},el("div",{class:"slot-h"},el("b",{},sn),d?el("span",{class:"tag"},OC[d.oc]):el("span",{class:"tag off"},"Sem look")));
       if(d)box.append(el("div",{class:"strip light"},...a.slice(0,6).map(i=>el("div",{},el("img",{src:i.src,alt:i.name,title:i.name})))),el("div",{class:"names"},a.map(i=>i.name).join(" · ")));
@@ -166,7 +185,7 @@ trip(){
     }
   }
   $.append(el("h2",{},"O que levar"));
-  TAKE.forEach(id=>m.has(id)&&need.add(id));
+  if(isStock)TAKE.forEach(id=>m.has(id)&&need.add(id));
   if(!need.size)$.append(el("p",{class:"card"},"Escolha os looks acima e a lista das peças aparece aqui."));
   else{
     const ids=[...need];
@@ -175,7 +194,8 @@ trip(){
     for(const[c,n]of Object.entries(CAT)){const a=ids.map(id=>m.get(id)).filter(i=>i.cat===c);if(!a.length)continue;
       $.append(el("div",{class:"card"},el("b",{},n),...a.map(i=>check("pack-"+i.id,i.name))))}
   }
-  $.append(el("div",{class:"card"},el("b",{},"Não esqueça"),...EXTRA.map((t,n)=>check("pack-extra"+n,t))));
+  $.append(el("div",{class:"card"},el("b",{},"Não esqueça"),...EXTRA.map((t,n)=>check((isStock?"pack-extra":"pack-"+tripSel+"-x")+n,t))));
+  if(!isStock)$.append(el("div",{class:"row"},el("button",{class:"ghost",onclick:async()=>{if(!confirm("Apagar a viagem "+cur.name+"?"))return;for(const[k]of docs("trip-"+cur.id+"_"))await save(k,null);await save("mytrip-"+cur.id,null);tripSel="stock";render()}},"Apagar esta viagem")));
 },
 home(){
   if(oc==="all")return allView();
@@ -191,6 +211,7 @@ home(){
     $.append(el("div",{class:"g g2",style:"margin-top:0"},...Object.entries(OC).map(([k,n],ix)=>el("button",{class:"occ",onclick:()=>{oc=k;person=null;look=null;render();scrollTo(0,0)}},el("i",{},String(ix+1).padStart(2,"0")),el("b",{},n),el("small",{},LOOK[k][1])))));
     $.append(el("button",{class:"link",onclick:()=>{oc="all";person=null;target=null;idx=0;render();scrollTo(0,0)}},el("span",{},"Ver todos os looks"),el("span",{},"›")));
     $.append(el("label",{class:"switch"},el("input",{type:"checkbox",checked:cold,onchange:e=>{cold=e.target.checked;todayL=null}}),"Está friozinho"));
+    $.append(backupCard());
     return;
   }
   
@@ -324,6 +345,23 @@ function addForm(){
 }
 const ICON={home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',trip:'<svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 13h16"/></svg>',closet:'<svg viewBox="0 0 24 24"><path d="M12 8V7a2 2 0 1 0-2-2M12 8l8.2 5.6a1 1 0 0 1-.6 1.8H4.4a1 1 0 0 1-.6-1.8L12 8z"/><path d="M4 19h16"/></svg>',colors:'<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></svg>',favs:'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'};
 let lastSig="";
+const b64=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
+async function backupOut(){
+  const d=await store.all(),out={v:1,docs:d,blobs:{}};
+  for(const id of new Set(Object.values(d).map(x=>x&&x.asset).filter(Boolean))){const b=await tx("blobs","readonly",o=>o.get(id));if(b)out.blobs[id]=await b64(b)}
+  const f=new File([JSON.stringify(out)],"guarda-roupa-backup-"+new Date().toISOString().slice(0,10)+".json",{type:"application/json"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:"Backup do guarda-roupa"});return}catch(e){if(e&&e.name==="AbortError")return}}
+  const a=el("a",{href:URL.createObjectURL(f),download:f.name});document.body.append(a);a.click();a.remove()}
+async function backupIn(file){
+  const j=JSON.parse(await file.text());if(!j||!j.docs)throw new Error("arquivo inválido");
+  for(const[id,u]of Object.entries(j.blobs||{}))await tx("blobs","readwrite",o=>o.put(await_blob(u),id));
+  for(const[k,v]of Object.entries(j.docs))await tx("docs","readwrite",o=>o.put(v,k));
+  location.reload()}
+function await_blob(u){const[h,d]=u.split(","),t=/data:([^;]+)/.exec(h)[1],bin=atob(d),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:t})}
+function backupCard(){
+  const msg=el("p",{class:"cutmsg"}),inp=el("input",{type:"file",accept:"application/json,.json",hidden:true,onchange:async e=>{const f=e.target.files[0];if(!f)return;try{await backupIn(f)}catch(x){msg.textContent="Não consegui ler esse arquivo."}}});
+  return el("div",{class:"card"},el("b",{},"Backup"),el("p",{},"Suas peças, fotos, favoritos e viagens ficam só neste aparelho. Guarde uma cópia no iCloud ou mande para você mesmo."),
+    el("div",{class:"row"},el("button",{onclick:async()=>{msg.textContent="Gerando…";try{await backupOut();msg.textContent=""}catch(x){msg.textContent="Não consegui gerar o backup."}}},"Salvar backup"),el("button",{class:"ghost",onclick:()=>inp.click()},"Restaurar")),inp,msg)}
 function render(){
   const sig=[tab,oc,person,piece,who,target&&target.k].join("|");$.classList.toggle("enter",sig!==lastSig);lastSig=sig;
   if(piece==="new"&&$.querySelector("input[type=file]"))return;

@@ -67,7 +67,7 @@ nav button.on{background:transparent;color:var(--ink)}nav button.on svg{stroke-w
 /* form */
 .dot{width:44px;height:44px;border-radius:50%;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}.dot.on{outline:3px solid var(--ink);outline-offset:3px}
 label{display:block;margin-top:var(--sp-4);font-weight:500;font-size:14px}
-input[type=text],input[type=file],select{width:100%;padding:13px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);margin-top:6px;font-size:16px}
+input[type=text],input[type=date],input[type=file],select{width:100%;padding:13px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);margin-top:6px;font-size:16px}
 .chk{display:inline-flex;gap:8px;align-items:center;font-weight:400;margin:10px 14px 0 0}
 .note{font-size:14px;color:var(--ink-2);background:var(--sand);border-radius:var(--r-md);padding:12px 14px;margin-top:var(--sp-3)}
 /* look card (editorial) */
