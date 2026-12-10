@@ -208,6 +208,31 @@ function mixPick(i){
   if(body){if(c==="dress"||c==="swim"){delete mix.top;delete mix.bottom;delete mix[c==="dress"?"swim":"dress"]}else{delete mix.dress;delete mix.swim}}
   mix[c]=i.id;
 }
+const nm=i=>i.name.charAt(0).toLowerCase()+i.name.slice(1);
+function mixCheck(sel){
+  const lines=[],fixes=[];let bad=0,warn=0;
+  const key=(a,b)=>[a.cat,b.cat].sort().join("+");
+  for(let x=0;x<sel.length;x++)for(let y=x+1;y<sel.length;y++){
+    const a=sel[x],b=sel[y],k=key(a,b),colorPair=BODY.includes(a.cat)&&BODY.includes(b.cat)||k==="bottom+shoe"||k==="dress+shoe"||k==="shoe+top",strong=k!=="shoe+top";
+    const together=a.oc.some(o=>b.oc.includes(o));
+    if(!together){bad++;lines.push({t:"bad",txt:a.name+" e "+b.name+" não costumam ser usados juntos: não há ocasião em comum."});fixes.push(a,b);continue}
+    if(!colorPair)continue;
+    const m=match(a.color,b.color),cn=c=>(COL[c]?COL[c][0]:c).toLowerCase();
+    if(a.color===b.color){
+      if(m>=0.4)lines.push({t:"ok",txt:a.name+" com "+b.name+": tom sobre tom, funciona."});
+      else{warn++;lines.push({t:"warn",txt:a.name+" e "+b.name+" são da mesma cor ("+cn(a.color)+"): falta contraste."});if(k==="bottom+shoe")fixes.push(b.cat==="shoe"?b:a)}
+    }else if(m>0)lines.push({t:"ok",txt:a.name+" com "+b.name+": cores combinam ("+cn(a.color)+" e "+cn(b.color)+")."});
+    else if(strong){bad++;lines.push({t:"bad",txt:a.name+" com "+b.name+": "+cn(a.color)+" e "+cn(b.color)+" não combinam bem."});fixes.push(b.cat==="shoe"?b:b.cat==="bottom"?b:a)}
+    else{warn++;lines.push({t:"warn",txt:a.name+" com "+b.name+": combinação de cor arriscada."})}
+  }
+  const have=new Set(sel.map(i=>i.cat)),miss=[];
+  if(mixWho==="t"){if(!have.has("top"))miss.push("blusa");if(!have.has("bottom"))miss.push("calça ou short");if(!have.has("shoe"))miss.push("calçado")}
+  else if(!have.has("dress")&&!have.has("swim")){if(!have.has("top"))miss.push("blusa");if(!have.has("bottom"))miss.push("parte de baixo");if(!have.has("shoe"))miss.push("calçado")}
+  else if(!have.has("shoe"))miss.push("calçado");
+  const lvl=bad?"bad":warn?"warn":"ok";
+  const head=lvl==="bad"?"Esse look não combina":lvl==="warn"?"Combina, mas com ressalvas":miss.length?"Até agora combina":"Look acertado";
+  return{lvl,head,lines,miss,fixes:[...new Set(fixes)]};
+}
 function mixComplete(){
   const pool=mixPool();
   for(const c of ["top","bottom","shoe","watch"]){
@@ -227,6 +252,16 @@ mix(){
   if(sel.length){
     const occs=sel.reduce((a,i)=>a.filter(o=>i.oc.includes(o)),Object.keys(OC)),o=occs[0]||sel[0].oc[0]||"casual",ids=sel.map(i=>i.id),fk="fav-"+o+"-"+ids.slice().sort().join("-");
     $.append(el("div",{class:"strip light"},...sel.map(i=>el("div",{},el("img",{src:i.src,alt:i.name})))),el("p",{class:"names"},sel.map(i=>i.name).join(" · ")));
+    if(sel.length>1){
+      const v=mixCheck(sel),box=el("div",{class:"verdict "+v.lvl,role:"status"},el("b",{},(v.lvl==="ok"?"✓ ":v.lvl==="warn"?"! ":"✕ ")+v.head),
+        ...v.lines.map(l=>el("p",{class:l.t},(l.t==="ok"?"✓ ":l.t==="warn"?"! ":"✕ ")+l.txt)));
+      if(v.miss.length)box.append(el("p",{class:"miss"},"Falta: "+v.miss.join(", ")+"."));
+      for(const f of v.fixes){
+        const others=sel.filter(x=>x.id!==f.id&&x.cat!==f.cat),alt=mixPool().filter(i=>i.cat===f.cat&&i.id!==f.id).map(i=>({i,sc:mixScore(i,others)})).filter(x=>x.sc!=null&&x.sc>=0.4).sort((a,b)=>b.sc-a.sc).slice(0,3);
+        if(alt.length)box.append(el("div",{class:"fix"},el("span",{},"Trocar "+nm(f)+" por:"),...alt.map(({i})=>el("button",{class:"mini",onclick:()=>{mix[f.cat]=i.id;render()}},i.name))));
+      }
+      $.append(box);
+    }
     $.append(el("div",{class:"row"},el("button",{onclick:()=>{mixComplete();render()}},"Completar para mim"),sel.length>1&&el("button",{onclick:()=>{const t=document.getElementById("mixlook");t&&t.scrollIntoView({behavior:"smooth",block:"start"})}},"Ver look ↓"),el("button",{class:"ghost",onclick:()=>{mix={};render()}},"Limpar")));
     if(sel.length>1)tail=el("div",{id:"mixlook"},lookCard(ids,o),el("div",{class:"row"},el("button",{class:"main",onclick:()=>save(fk,mine[fk]?null:{oc:o,ids})},mine[fk]?"♥ Favoritado":"♡ Favoritar")),...(occs.length?[]:[el("p",{class:"note"},"Essas peças não costumam ser usadas juntas na mesma ocasião.")]));
   }

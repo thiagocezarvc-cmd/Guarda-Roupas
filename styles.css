@@ -177,3 +177,13 @@ input[type=file]{padding:18px 13px;border-style:dashed}
 .cpick button i{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);display:block}
 .cpick button.on{box-shadow:0 0 0 2px var(--accent)}
 .cname{font-weight:600}
+
+/* avaliação do look */
+.verdict{border-radius:var(--r-md);padding:14px 16px;margin-top:var(--sp-3);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);border-left:5px solid var(--line)}
+.verdict b{display:block;font-size:16px;margin-bottom:6px}
+.verdict p{margin:4px 0;font-size:14px;line-height:1.35}
+.verdict.ok{border-left-color:#2f6a45}.verdict.ok b{color:#2f6a45}
+.verdict.warn{border-left-color:#c18a1d}.verdict.warn b{color:#9a6a0c}
+.verdict.bad{border-left-color:#b3262b}.verdict.bad b{color:#b3262b}
+.verdict p.ok{color:#2f6a45}.verdict p.warn{color:#9a6a0c}.verdict p.bad{color:#b3262b}.verdict p.miss{color:var(--mute)}
+.verdict .fix{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--mute)}
