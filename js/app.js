@@ -1,0 +1,340 @@
+const $=document.getElementById("v");
+let tab="home",oc=null,cold=false,look=null,color="marinho",piece=null,mine={},db=null,col=null,assets=null,status="Conectando para salvar…";
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,x]of Object.entries(a)){if(n.startsWith("on"))e[n]=x;else if(x!=null&&x!==false)e.setAttribute(n,x===true?"":x)}e.append(...k.filter(x=>x!=null&&x!==false));return e};
+const docs=p=>Object.entries(mine).filter(([k])=>k.startsWith(p));
+const OFF=["t_rust"];
+const hidden=id=>{const d=mine["hide-"+id];return d?d.h!==0:OFF.includes(id)};
+let who="t",person=null,cf="all",favOpen=null;
+// her looks: a dress, or top + bottom; shoes, bag and accessory join in once registered
+function herOpts(){
+  const pool=hers().filter(i=>i.oc.includes(oc)),of=c=>pool.filter(i=>i.cat===c),base=of("dress").concat(of("swim")).map(d=>[d]);
+  for(const t of of("top"))for(const b of of("bottom"))if(match(t.color,b.color)>0.3)base.push([t,b]);
+  opts=base.sort(()=>Math.random()-.5).slice(0,10).map(a=>{const ids=a.concat(["shoe","bag","acc"].map(c=>of(c).length&&pick(of(c))).filter(Boolean)).map(i=>i.id);return{key:ids.join(),ids,oc}});
+  idx=0;look=opts[0]||null;
+}
+const added=w=>docs("item-").filter(([,d])=>(d.who||"t")===w).map(([k,d])=>({...d,id:k,oc:d.oc||[],src:blobURL[d.asset]||"",user:1}));
+const all=()=>BASE.concat(added("t"));
+const hers=()=>HER.concat(added("l"));
+const items=()=>all().filter(i=>!hidden(i.id));
+const tile=(i,click)=>el(click?"button":"div",{class:"tile"+(click?"":" card"),onclick:click},el("div",{class:"pic"},el("img",{src:i.src,alt:i.name,loading:"lazy"})),el("span",{},i.name));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const match=(a,b)=>a===b?(a==="preto"||a==="marinho"?0.4:0.2):(PAIR[a]||[]).includes(b)||(PAIR[b]||[]).includes(a)?1:0;
+
+let todayL=null;
+function todayLook(){if(todayL)return todayL;const s0=oc;oc="casual";try{todayL=build()}finally{oc=s0}return todayL}
+let opts=[],idx=0;
+function makeOpts(){
+  const seen=new Map();look=null;
+  for(let n=0;n<200&&seen.size<10;n++){const l=build();if(!l)break;if(!seen.has(l.key))seen.set(l.key,l);look=l}
+  opts=[...seen.values()];idx=0;look=opts[0]||null;
+}
+function step(d){if(opts.length<2)return;idx=(idx+d+opts.length)%opts.length;look=opts[idx];render()}
+let x0=null,y0=0;
+addEventListener("touchstart",e=>{x0=e.target.closest(".look")?e.touches[0].clientX:null;y0=e.touches[0].clientY},{passive:true});
+addEventListener("touchend",e=>{if(x0==null||!(tab==="home"&&oc||tab==="closet"&&piece))return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1);x0=null},{passive:true});
+function build(must){
+  const pool=items().filter(i=>i.oc.includes(oc)&&(cold||!i.cold));
+  const of=c=>must&&must.cat===c?[must]:pool.filter(i=>i.cat===c);
+  const combos=[];
+  for(const t of of("top"))for(const b of of("bottom")){const s=oc==="treino"?1:match(t.color,b.color);if(s>0.3)combos.push([t,b])}
+  const shoes=of("shoe");
+  if(!combos.length||!shoes.length)return null;
+  let pair,key,n=0;do{pair=pick(combos);key=pair[0].id+pair[1].id}while(look&&look.key===key&&++n<20);
+  const good=shoes.filter(s=>match(s.color,pair[1].color)>0);
+  const out=[...pair,pick(good.length?good:shoes)];
+  for(const c of["watch","cap","glass","sock"]){
+    if(oc==="piscina"&&c==="watch")continue;
+    if((oc==="encontro"||oc==="casamento")&&(c==="cap"||c==="glass"))continue;
+    if(oc==="trabalho"&&c==="cap")continue;
+    const a=of(c);if(a.length)out.push(pick(a));
+  }
+  return{key,ids:out.map(i=>i.id),oc};
+}
+async function save(k,data){
+  if(data)mine[k]=data;else delete mine[k];
+  render();
+  if(!col){status="Sem conexão para salvar: isto vale só até fechar a página.";render();return}
+  try{data?await col.doc(k).set(data):await col.doc(k).delete()}catch(e){status="Não consegui salvar. Tente de novo.";render()}
+}
+// every combination of both wardrobes; accessories chosen by position so favourites and photos stay put
+let allWho="both",pf="all";
+const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
+function everyLook(w,keep){
+  const src=w==="t"?items().filter(i=>cold||!i.cold||i.id===keep):hers(),seen=new Map();
+  for(const o of Object.keys(OC)){
+    const of=c=>src.filter(i=>i.cat===c&&i.oc.includes(o));
+    const base=of("dress").concat(of("swim")).map(d=>[d]);
+    for(const t of of("top"))for(const b of of("bottom"))if(o==="treino"||match(t.color,b.color)>0.3)base.push([t,b]);
+    for(const a of base){
+      const key=a.map(i=>i.id).join();
+      if(seen.has(key)){seen.get(key).fits.push(o);continue}
+      const h=hash(key),at=l=>l[h%l.length];
+      let extra=["shoe","bag","acc"];
+      if(w==="t")extra=["shoe","watch","cap","glass","sock"].filter(c=>!(o==="piscina"&&c==="watch")&&!((o==="encontro"||o==="casamento")&&(c==="cap"||c==="glass"))&&!(o==="trabalho"&&c==="cap"));
+      const more=extra.map(c=>{let l=of(c);if(c==="shoe"){const good=l.filter(s=>match(s.color,a[a.length-1].color)>0);if(w==="t"&&good.length)l=good}return l.length&&at(l)}).filter(Boolean);
+      if(w==="t"&&!more.some(i=>i.cat==="shoe"))continue;
+      seen.set(key,{key,oc:o,fits:[o],who:w,ids:a.concat(more).map(i=>i.id)});
+    }
+  }
+  return[...seen.values()].sort((a,b)=>hash(a.key)-hash(b.key));
+}
+function allView(){
+  title("Todos os looks","Passe pelas setas ou arraste o look");
+  $.append(el("div",{class:"row"},...[["both","Os dois"],["t","Thiago"],["l","Letícia"]].map(([k,n])=>el("button",{class:allWho===k?"main":null,"aria-pressed":String(allWho===k),onclick:()=>{allWho=k;idx=0;render()}},n))));
+  const t=allWho==="l"?[]:everyLook("t"),l=allWho==="t"?[]:everyLook("l");
+  opts=[];for(let i=0;i<Math.max(t.length,l.length);i++){if(t[i])opts.push(t[i]);if(l[i])opts.push(l[i])}
+  idx=Math.min(idx,Math.max(opts.length-1,0));look=opts[idx]||null;if(look&&sw[swk(look)])look.ids=sw[swk(look)];
+  const back=el("span");
+  if(!look){$.append(el("p",{class:"card"},"Ainda não há looks para mostrar."),back);return}
+  const fk="fav-"+look.oc+"-"+look.ids.slice().sort().join("-");
+  $.append(el("p",{class:"note"},"Look de "+(look.who==="t"?"Thiago":"Letícia")+" · serve para: "+look.fits.map(o=>OC[o]).join(", ")),
+    lookCard(look.ids,look.oc,look),
+    el("div",{class:"pager"},el("button",{"aria-label":"Look anterior",disabled:opts.length<2,onclick:()=>step(-1)},"‹"),el("span",{role:"status"},(idx+1)+" de "+opts.length),el("button",{"aria-label":"Próximo look",disabled:opts.length<2,onclick:()=>step(1)},"›")),
+    el("div",{class:"row"},el("button",{onclick:()=>{idx=Math.floor(Math.random()*opts.length);render()}},"Sortear"),
+      el("button",{class:"main",onclick:()=>save(fk,mine[fk]?null:{oc:look.oc,ids:look.ids})},mine[fk]?"♥ Favoritado":"♡ Favoritar")),back);
+}
+// clothes: the looks that contain them; shoes and accessories: swapped into every look of a matching occasion
+function looksWith(w,p){
+  const all=everyLook(w,p.id);
+  if(["top","bottom","dress","swim"].includes(p.cat))return all.filter(l=>l.ids.includes(p.id));
+  const m=new Map(items().concat(hers()).map(i=>[i.id,i])),seen=new Set(),out=[];
+  for(const l of all){
+    const o=p.oc.includes(l.oc)?l.oc:l.fits.find(f=>p.oc.includes(f));
+    if(!o||!l.ids.some(id=>m.get(id)?.cat===p.cat))continue;
+    const ids=l.ids.map(id=>m.get(id)?.cat===p.cat?p.id:id),key=ids.join();
+    if(!seen.has(key)){seen.add(key);out.push({...l,oc:o,ids})}
+  }
+  return out;
+}
+function go(t){sw={};swc=null;person=null;target=null;asking=null;tab=t;oc=null;look=null;piece=null;$.textContent="";render();scrollTo(0,0)}
+function title(a,b){$.append(el("header",{class:"hd"},el("h1",{},a),b?el("p",{},b):null))}
+function photoBox(ids,o){
+  const k="pic-"+ids.slice().sort().join("-"),d=mine[k],msg=el("p",{role:"status"});
+  const input=el("input",{type:"file",accept:"image/*",hidden:true,onchange:async e=>{
+    const f=e.target.files[0];if(!f)return;
+    if(!assets||!col){msg.textContent="Armazenamento indisponível neste navegador.";return}
+    msg.textContent="Salvando foto…";
+    try{const a=await assets.upload(await shrink(f)),n={oc:o,ids,asset:a.id},old=d?.asset;
+      await col.doc(k).set(n);mine[k]=n;if(old)assets.delete(old).catch(()=>{});render()}
+    catch(x){msg.textContent="Não consegui salvar a foto. Tente de novo."}
+  }});
+  return el("div",{class:"photo"},
+    d&&el("div",{class:"over"},"Em mim"),
+    d&&el("img",{src:blobURL[d.asset]||"",alt:"Foto minha usando este look"}),
+    el("div",{class:"row"},
+      el("button",{onclick:()=>input.click()},d?"Trocar foto":"Adicionar foto do look"),
+      d&&el("button",{onclick:e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Toque de novo para remover";return}save(k,null);assets?.delete(d.asset).catch(()=>{})}},"Remover foto")),
+    input,msg);
+}
+let sw={},swc=null;
+const swk=l=>l.key+"|"+l.oc+"|"+tab+"|"+(piece||"");
+function lookCard(ids,o,lk){
+  const m=new Map(items().concat(hers()).map(i=>[i.id,i])),a=ids.map(id=>m.get(id)).filter(Boolean),[n,sub]=LOOK[o]||["",""];
+  const mine_=a.length&&hers().some(h=>h.id===a[0].id)?hers():items();
+  const alts=c=>mine_.filter(i=>i.cat===c&&i.oc.includes(o)&&!ids.includes(i.id));
+  const put=(c,nid)=>{const n2=ids.map(id=>m.get(id)?.cat===c?nid:id);lk.ids=n2;sw[swk(lk)]=n2;swc=null;render()};
+  const open=lk&&swc&&a.find(i=>i.cat===swc);
+  return el("section",{class:"look"},el("div",{class:"over"},"Look"),el("div",{class:"name"},n),el("div",{class:"sub"},sub),el("hr"),
+    el("div",{class:"flat"},...a.map(i=>el("img",{class:i.cat,src:i.src,alt:i.name}))),
+    el("ul",{class:"list"},...a.map(i=>el("li",{style:lk&&alts(i.cat).length?"cursor:pointer":null,onclick:lk&&alts(i.cat).length?()=>{swc=swc===i.cat?null:i.cat;render()}:null},el("span",{},PART[i.cat]),i.name+(lk&&alts(i.cat).length?(swc===i.cat?" ▴":" ▾"):"")))),
+    lk&&el("p",{class:"names"},"Toque numa peça da lista para ver opções de troca."),
+    open&&el("div",{class:"card"},el("b",{},"Trocar "+PART[swc].toLowerCase()+" por:"),el("div",{class:"thumbs"},...alts(swc).map(i=>el("button",{class:"tile","aria-label":i.name,style:"width:84px;padding:4px",onclick:()=>put(swc,i.id)},el("div",{class:"pic"},el("img",{src:i.src,alt:i.name})),el("span",{style:"font-size:10px"},i.name))))),
+    photoBox(ids,o));
+}
+
+let target=null,asking=null;
+const check=(k,text)=>el("label",{class:"pk"+(mine[k]?" done":"")},el("input",{type:"checkbox",checked:!!mine[k],onchange:e=>save(k,e.target.checked?{ok:1}:null)}),text);
+const views={
+trip(){
+  title("Viagens","Caldas Novas · Rio Quente, 05 a 09/12");
+  $.append(el("div",{class:"note"},"Estes são os looks que indico. Previsão vista em 04/12: calor de 20 a 30 °C, com chuva em alguns dias."));
+  const m=new Map(items().map(i=>[i.id,i])),need=new Set();
+  if(docs("trip-").length)$.append(el("div",{class:"row"},el("button",{onclick:()=>docs("trip-").forEach(([k])=>save(k,null))},"Voltar à minha indicação")));
+  for(const[day,label]of DAYS){
+    $.append(el("h3",{class:"day"},label));
+    for(const[sl,sn]of Object.entries(SLOT)){
+      const k="trip-"+day+"-"+sl,own=mine[k],d=own?(own.off?null:own):REC[day+"-"+sl],a=d?d.ids.map(id=>m.get(id)).filter(Boolean):[];
+      a.forEach(i=>need.add(i.id));
+      const box=el("div",{class:"slot"},el("div",{class:"slot-h"},el("b",{},sn),d?el("span",{class:"tag"},OC[d.oc]):el("span",{class:"tag off"},"Sem look")));
+      if(d)box.append(el("div",{class:"strip light"},...a.slice(0,6).map(i=>el("div",{},el("img",{src:i.src,alt:i.name,title:i.name})))),el("div",{class:"names"},a.map(i=>i.name).join(" · ")));
+      if(asking===k)box.append(el("p",{},"Qual é a ocasião?"),el("div",{class:"chips wrap"},...Object.entries(OC).map(([o,n])=>el("button",{onclick:()=>{asking=null;target={k,label:label+" · "+sn};tab="home";oc=o;person="t";makeOpts();render();scrollTo(0,0)}},n))));
+      box.append(el("div",{class:"acts"},el("button",{class:"mini",onclick:()=>{asking=asking===k?null:k;render()}},asking===k?"Cancelar":d?"Trocar look":"Escolher look"),d&&el("button",{class:"mini ghost",onclick:()=>save(k,{off:1})},"Remover")));
+      $.append(box);
+    }
+  }
+  $.append(el("h2",{},"O que levar"));
+  TAKE.forEach(id=>m.has(id)&&need.add(id));
+  if(!need.size)$.append(el("p",{class:"card"},"Escolha os looks acima e a lista das peças aparece aqui."));
+  else{
+    const ids=[...need];
+    const done=ids.filter(id=>mine["pack-"+id]).length;
+    $.append(el("div",{class:"prog"},el("div",{class:"bar"},el("i",{style:"width:"+Math.round(done/ids.length*100)+"%"})),el("span",{},done+" de "+ids.length+" na mala")));
+    for(const[c,n]of Object.entries(CAT)){const a=ids.map(id=>m.get(id)).filter(i=>i.cat===c);if(!a.length)continue;
+      $.append(el("div",{class:"card"},el("b",{},n),...a.map(i=>check("pack-"+i.id,i.name))))}
+  }
+  $.append(el("div",{class:"card"},el("b",{},"Não esqueça"),...EXTRA.map((t,n)=>check("pack-extra"+n,t))));
+},
+home(){
+  if(oc==="all")return allView();
+  if(!oc){
+    const hoje=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+    $.append(el("header",{class:"hd"},el("div",{class:"eyebrow"},hoje),el("h1",{},"Olá, Thiago")));
+    const tl=todayLook(),mm=new Map(items().map(x=>[x.id,x]));
+    if(tl){const parts=tl.ids.map(id=>mm.get(id)).filter(Boolean).slice(0,4);
+      $.append(el("section",{class:"hero"},el("div",{class:"eyebrow"},"Look de hoje"),el("div",{class:"name"},LOOK[tl.oc][0]),
+        el("div",{class:"strip"},...parts.map(x=>el("div",{},el("img",{src:x.src,alt:x.name})))),
+        el("button",{onclick:()=>{oc=tl.oc;person="t";makeOpts();opts=[tl].concat(opts.filter(o=>o.key!==tl.key));idx=0;look=tl;render();scrollTo(0,0)}},"Ver look")))}
+    $.append(el("h2",{},"Escolha a ocasião"));
+    $.append(el("div",{class:"g g2",style:"margin-top:0"},...Object.entries(OC).map(([k,n],ix)=>el("button",{class:"occ",onclick:()=>{oc=k;person=null;look=null;render();scrollTo(0,0)}},el("i",{},String(ix+1).padStart(2,"0")),el("b",{},n),el("small",{},LOOK[k][1])))));
+    $.append(el("button",{class:"link",onclick:()=>{oc="all";person=null;target=null;idx=0;render();scrollTo(0,0)}},el("span",{},"Ver todos os looks"),el("span",{},"›")));
+    $.append(el("label",{class:"switch"},el("input",{type:"checkbox",checked:cold,onchange:e=>{cold=e.target.checked;todayL=null}}),"Está friozinho"));
+    return;
+  }
+  
+  const back=el("span");
+  if(!person){
+    title(OC[oc],"Quem está perguntando?");
+    $.append(el("div",{class:"g g2"},...[["t","Thiago"],["l","Letícia"]].map(([k,n])=>el("button",{style:"padding:34px 8px;font-weight:600",onclick:()=>{person=k;k==="t"?makeOpts():herOpts();render();scrollTo(0,0)}},n))),back);
+    return;
+  }
+  if(person==="l"&&!look){
+    const a=hers().filter(i=>i.oc.includes(oc));
+    $.append(el("p",{class:"card"},"Letícia, ainda não há peças separadas para “"+OC[oc]+"”. Você pode cadastrar em Roupas › Roupas Letícia e marcar essa ocasião."));
+    if(a.length)$.append(el("h2",{},"Peças que já combinam com a ocasião"),el("div",{class:"g g3"},...a.map(i=>tile(i))));
+    $.append(back);return;
+  }
+  if(person==="t"&&oc==="casamento")$.append(el("p",{class:"note"},"Ainda não há camisa social, blazer ou sapato social cadastrados. Isto é um esporte fino simples; confira o traje do convite."));
+    if(!look){$.append(el("p",{class:"card"},oc==="treino"?"Falta uma blusa de treino para montar o look completo.":"Ainda faltam peças para esta ocasião."));
+    if(oc==="treino")$.append(lookCard(items().filter(i=>i.oc.includes("treino")&&i.cat!=="cap").map(i=>i.id),"treino"));
+  }else{
+    const fk="fav-"+look.oc+"-"+look.ids.slice().sort().join("-");
+    $.append(lookCard(look.ids,look.oc,look),el("div",{class:"pager"},el("button",{"aria-label":"Look anterior",disabled:opts.length<2,onclick:()=>step(-1)},"‹"),el("span",{role:"status"},(idx+1)+" de "+opts.length),el("button",{"aria-label":"Próximo look",disabled:opts.length<2,onclick:()=>step(1)},"›")),
+      el("div",{class:"row"},target&&el("button",{class:"main",onclick:()=>{const k=target.k,d={oc:look.oc,ids:look.ids};go("trip");save(k,d)}},"Usar em "+target.label),
+        el("button",{class:target?null:"main",onclick:()=>save(fk,mine[fk]?null:{oc:look.oc,ids:look.ids})},mine[fk]?"♥ Favoritado":"♡ Favoritar")));
+  }
+},
+closet(){
+  if(piece==="new")return addForm();
+  if(piece){const i=(who==="l"?hers():all()).find(x=>x.id===piece);if(i)return detail(i)}
+  const sw=el("div",{class:"seg"},...[["t","Thiago"],["l","Letícia"]].map(([k,n])=>el("button",{class:who===k?"on":null,"aria-pressed":String(who===k),onclick:()=>{who=k;cf="all";render()}},n)));
+  const C=who==="l"?CATL:CAT,list=who==="l"?hers():all();
+  if(cf!=="all"&&!C[cf])cf="all";
+  title(who==="l"?"Guarda-roupa da Letícia":"Guarda-roupa",list.length+" peças");
+  $.append(sw,el("div",{class:"chips"},...[["all","Todas"]].concat(Object.entries(C).filter(([c])=>list.some(i=>i.cat===c))).map(([k,n])=>el("button",{class:cf===k?"on":null,"aria-pressed":String(cf===k),onclick:()=>{cf=k;render()}},n))));
+  for(const[c,n]of Object.entries(C)){if(cf!=="all"&&cf!==c)continue;const a=list.filter(i=>i.cat===c);if(!a.length)continue;
+    $.append(el("h2",{},n+" · "+a.length),el("div",{class:"g g3",style:"margin-top:0"},...a.map(i=>{const t=tile(i,()=>{piece=i.id;idx=0;pf="all";render();scrollTo(0,0)});if(who==="t"&&hidden(i.id))t.style.opacity=".4";return t})))}
+  $.append(el("button",{class:"main fab","aria-label":"Adicionar peça",onclick:()=>{piece="new";render()}},"+"));
+},
+colors(){
+  title("Guia de cores","Toque numa cor para ver o que combina");
+  $.append(el("div",{class:"swatches"},...Object.entries(COL).map(([k,[n,h]])=>el("button",{class:"dot"+(k===color?" on":""),style:"background:"+h,"aria-label":n,title:n,onclick:()=>{color=k;render()}}))));
+  $.append(el("h2",{},COL[color][0]+" combina com"));
+  for(const c of PAIR[color]){const a=items().filter(i=>i.color===c&&(i.cat==="top"||i.cat==="bottom"));
+    $.append(el("div",{class:"card"},el("div",{class:"pair"},el("span",{class:"sw",style:"background:"+COL[color][1]}),el("span",{class:"sw",style:"background:"+COL[c][1]}),el("b",{},COL[color][0]+" + "+COL[c][0])),a.length?el("div",{class:"g g3"},...a.map(i=>tile(i,()=>{tab="closet";piece=i.id;idx=0;pf="all";render();scrollTo(0,0)}))):el("p",{},"Você ainda não tem peça nesta cor.")))}
+},
+favs(){
+  title("Favoritos","Os looks que você guardou");
+  const f=docs("fav-");if(!f.length)$.append(el("div",{class:"empty"},el("b",{},"Nenhum favorito ainda"),el("p",{},"Escolha uma ocasião no Início e toque em ♡ Favoritar nos looks de que mais gostar.")));
+  const mm=new Map(items().concat(hers()).map(x=>[x.id,x]));
+  for(const[k,d]of f){
+    const a=(d.ids||[]).map(id=>mm.get(id)).filter(Boolean),open=favOpen===k;
+    $.append(el("div",{class:"fav"},
+      el("button",{class:"fav-h",onclick:()=>{favOpen=open?null:k;render()}},
+        el("div",{},el("div",{class:"eyebrow"},(LOOK[d.oc]||[""])[0]),el("div",{class:"strip light"},...a.slice(0,6).map(x=>el("div",{},el("img",{src:x.src,alt:x.name}))))),
+        el("span",{class:"chev"},open?"⌃":"⌄")),
+      open&&lookCard(d.ids||[],d.oc),
+      open&&el("div",{class:"acts"},el("button",{class:"mini ghost",onclick:()=>{favOpen=null;save(k,null)}},"Remover dos favoritos"))))}
+  const sig=d=>(d.ids||[]).slice().sort().join("-"),fav=new Set(f.map(([,d])=>sig(d))),used=docs("pic-").filter(([,d])=>!fav.has(sig(d)));
+  if(used.length)$.append(el("h2",{},"Looks que já usei"),...used.map(([,d])=>lookCard(d.ids||[],d.oc)));
+}};
+
+function detail(i){
+  title(i.name,COL[i.color]?.[0]||"");
+  $.append(el("div",{class:"hero-pic"},el("div",{class:"pic"},el("img",{src:i.src,alt:i.name}))));
+  if(who==="t"&&i.oc.length)$.append(el("div",{class:"tags"},...i.oc.map(o=>el("span",{class:"tag"},OC[o]))));
+  $.append(el("div",{class:"row"},who==="t"&&el("button",{onclick:()=>save("hide-"+i.id,{h:hidden(i.id)?0:1})},hidden(i.id)?"Voltar a usar":"Não sugerir"),
+    i.user?el("button",{onclick:e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Toque de novo para excluir";return}piece=null;save(i.id,null);assets?.delete(i.asset).catch(()=>{})}},"Excluir"):null));
+  const back=el("span");
+  $.append(back);
+  let every=who==="t"&&hidden(i.id)?[]:looksWith(who,i);
+  const ocs=Object.keys(OC).filter(o=>every.some(l=>l.oc===o));
+  if(pf!=="all"&&!ocs.includes(pf))pf="all";
+  opts=pf==="all"?every:every.filter(l=>l.oc===pf);
+  if(ocs.length>1)$.append(el("h2",{},"Sugestões por ocasião"),el("div",{class:"row"},...[["all","Todas"]].concat(ocs.map(o=>[o,OC[o]])).map(([k,n])=>el("button",{class:pf===k?"main":null,"aria-pressed":String(pf===k),onclick:()=>{pf=k;idx=0;render()}},n))));
+  idx=Math.min(idx,Math.max(opts.length-1,0));look=opts[idx]||null;if(look&&sw[swk(look)])look.ids=sw[swk(look)];
+  $.append(el("h2",{},"Looks com esta peça"));
+  if(!look){$.append(el("p",{class:"card"},who==="t"&&hidden(i.id)?"Esta peça está marcada como “Não sugerir”.":"Ainda não há looks com esta peça."));return}
+  const fk="fav-"+look.oc+"-"+look.ids.slice().sort().join("-");
+  $.append(lookCard(look.ids,look.oc,look),
+    el("div",{class:"pager"},el("button",{"aria-label":"Look anterior",disabled:opts.length<2,onclick:()=>step(-1)},"‹"),el("span",{role:"status"},(idx+1)+" de "+opts.length),el("button",{"aria-label":"Próximo look",disabled:opts.length<2,onclick:()=>step(1)},"›")),
+    el("div",{class:"row"},el("button",{class:"main",onclick:()=>save(fk,mine[fk]?null:{oc:look.oc,ids:look.ids})},mine[fk]?"♥ Favoritado":"♡ Favoritar")));
+}
+async function shrink(file){
+  const url=URL.createObjectURL(file),img=new Image();img.src=url;await img.decode();
+  const s=Math.min(1,900/Math.max(img.width,img.height)),c=el("canvas");c.width=img.width*s;c.height=img.height*s;
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  return new Promise(r=>c.toBlob(r,"image/jpeg",.85));
+}
+function addForm(){
+  title(who==="l"?"Peça da Letícia":"Nova peça","A foto entra como está, sem recorte do fundo");
+  const file=el("input",{type:"file",accept:"image/*"}),name=el("input",{type:"text",maxlength:"40",placeholder:"Ex.: Dry fit cinza Nike"});
+  const cat=el("select",{},...Object.entries(who==="l"?CATL:CAT).map(([k,n])=>el("option",{value:k},n)));
+  const cor=el("select",{},...Object.entries(COL).map(([k,v])=>el("option",{value:k},v[0])));
+  const boxes=Object.entries(OC).map(([k,n])=>el("label",{class:"chk"},el("input",{type:"checkbox",value:k}),n));
+  const msg=el("p",{role:"status"});
+  const ok=el("button",{class:"main",onclick:async()=>{
+    const f=file.files[0],o=boxes.map(b=>b.firstChild).filter(x=>x.checked).map(x=>x.value);
+    if(!f||!name.value.trim()||!o.length){msg.textContent="Escolha a foto, dê um nome e marque ao menos uma ocasião.";return}
+    if(!assets||!col){msg.textContent="Armazenamento indisponível neste navegador.";return}
+    ok.disabled=true;msg.textContent="Salvando…";
+    try{const a=await assets.upload(await shrink(f)),k="item-"+Date.now(),d={cat:cat.value,name:name.value.trim(),color:cor.value,oc:o,asset:a.id,who};
+      await col.doc(k).set(d);mine[k]=d;piece=null;$.textContent="";render();
+    }catch(e){ok.disabled=false;msg.textContent="Não consegui salvar essa foto. Tente outra ou tente de novo."}
+  }},"Salvar peça");
+  $.append(el("label",{},"Foto",file),el("label",{},"Nome",name),el("label",{},"Tipo",cat),el("label",{},"Cor",cor),el("label",{},"Ocasiões"),...boxes,msg,el("div",{class:"row"},el("button",{onclick:()=>{piece=null;$.textContent="";render()}},"Cancelar"),ok));
+}
+const ICON={home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',trip:'<svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 13h16"/></svg>',closet:'<svg viewBox="0 0 24 24"><path d="M12 8V7a2 2 0 1 0-2-2M12 8l8.2 5.6a1 1 0 0 1-.6 1.8H4.4a1 1 0 0 1-.6-1.8L12 8z"/><path d="M4 19h16"/></svg>',colors:'<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></svg>',favs:'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'};
+let lastSig="";
+function render(){
+  const sig=[tab,oc,person,piece,who,target&&target.k].join("|");$.classList.toggle("enter",sig!==lastSig);lastSig=sig;
+  if(piece==="new"&&$.querySelector("input[type=file]"))return;
+  $.textContent="";
+  if(tab==="home"&&oc||tab==="closet"&&piece){
+    const lbl=tab==="closet"?"Roupas":target?"Mala":"Ocasiões";
+    $.append(el("button",{class:"back",onclick:()=>{if(tab==="closet"){piece=null;look=null;$.textContent="";render()}else go(target?"trip":"home")}},el("span",{},"‹"),lbl));
+  }
+  views[tab]();
+  if(status)$.append(el("p",{style:"font-size:13px;margin-top:18px"},status));
+  const n=document.getElementById("nav");n.textContent="";
+  for(const[k,t]of[["home","Início"],["trip","Viagens"],["closet","Roupas"],["colors","Cores"],["favs","Favoritos"]]){const b=el("button",{class:k===tab?"on":null,"aria-label":t,"aria-current":k===tab?"page":null,onclick:()=>go(k)},el("span",{}),t);b.firstChild.innerHTML=ICON[k];n.append(b)}
+}
+render();
+// ---- armazenamento local (IndexedDB) ----
+var IDB=new Promise((ok,no)=>{const r=indexedDB.open("guarda-roupa",1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore("docs");r.result.createObjectStore("blobs")};
+  r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+var tx=async(st,mode,fn)=>{const d=await IDB;return new Promise((ok,no)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})};
+var store={
+  doc:k=>({set:v=>tx("docs","readwrite",o=>o.put(v,k)),delete:()=>tx("docs","readwrite",o=>o.delete(k))}),
+  all:async()=>{const d=await IDB;return new Promise((ok,no)=>{const out={},c=d.transaction("docs").objectStore("docs").openCursor();
+    c.onsuccess=()=>{const x=c.result;if(x){out[x.key]=x.value;x.continue()}else ok(out)};c.onerror=()=>no(c.error)})}
+};
+var blobs={
+  upload:async b=>{const id="b"+Date.now()+Math.random().toString(36).slice(2,7);await tx("blobs","readwrite",o=>o.put(b,id));
+    // mostra a foto na hora, sem esperar o service worker
+    blobURL[id]=URL.createObjectURL(b);return{id}},
+  delete:id=>tx("blobs","readwrite",o=>o.delete(id))
+};
+var blobURL=blobURL||{};
+(async()=>{
+  try{
+    col=store;assets=blobs;
+    mine=await store.all();
+    // troca /_blob/<id> por URLs locais
+    const ids=[...new Set(Object.values(mine).map(d=>d&&d.asset).filter(Boolean))];
+    await Promise.all(ids.map(async id=>{const b=await tx("blobs","readonly",o=>o.get(id));if(b)blobURL[id]=URL.createObjectURL(b)}));
+    status="";render();
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+  }catch(e){status="Salvamento indisponível neste navegador.";render()}
+})();
+if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
