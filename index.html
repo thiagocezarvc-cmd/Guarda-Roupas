@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Meu Guarda-Roupa</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f2940">
@@ -11,49 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;1,400&family=Jost:wght@300;400;500&display=swap">
-<style>
-:root{--bg:#f6f2eb;--card:#fff;--ink:#1f2940;--mute:#6f685d;--line:#e4ddd1;--tile:#fff}
-@media(prefers-color-scheme:dark){:root{--bg:#151821;--card:#1f2432;--ink:#eef0f6;--mute:#a7abbb;--line:#323849;--tile:#e9e4da}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:300 16px Jost,system-ui,sans-serif;padding-bottom:84px}
-main{max-width:520px;margin:auto;padding:18px 16px}h1{margin:0 0 2px;font-size:26px}h2{font-size:17px;margin:22px 0 10px}p{margin:4px 0;color:var(--mute)}
-button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px}
-button.main{background:var(--ink);color:var(--bg);font-weight:600}button.on{border:2px solid var(--ink);font-weight:600}
-.g{display:grid;gap:10px;margin-top:14px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
-.tile{padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;font-size:13px;text-align:center}
-.pic{width:100%;aspect-ratio:1;background:var(--tile);border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.pic img{max-width:92%;max-height:92%;object-fit:contain}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:14px}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.row>button{flex:1}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
-nav button{flex:1;border:0;border-radius:0;padding:18px 2px;font-size:14px;color:var(--mute)}nav button.on{border:0;border-top:3px solid var(--ink);color:var(--ink)}
-.dot{width:46px;height:46px;border-radius:50%;padding:0}.dot.on{outline:3px solid var(--ink);outline-offset:2px}
-label{display:block;margin-top:12px;font-weight:600}input[type=text],input[type=file],select{width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:6px}
-.chk{display:inline-flex;gap:6px;font-weight:400;margin:8px 14px 0 0}.note{font-size:14px;border-left:3px solid var(--ink);padding-left:10px;margin-top:12px}
-h1{font:500 32px "Cormorant Garamond",Georgia,serif}
-.look{background:#ebe5da;color:#2b2721;margin:0 -4px;padding:30px 18px 22px;border-radius:4px;text-align:center}
-.look .over{font-size:11px;letter-spacing:.45em;text-transform:uppercase;color:#7d7365}
-.look .name{font:300 46px/1.05 "Cormorant Garamond",Georgia,serif;letter-spacing:.14em;text-transform:uppercase;margin:6px 0 0}
-.look .sub{font:italic 400 19px "Cormorant Garamond",Georgia,serif;color:#6d6355;margin:4px 0 0}
-.look hr{border:0;border-top:1px solid #2b2721;width:44px;margin:16px auto}
-.flat{position:relative;width:100%;aspect-ratio:4/5}
-.flat img{position:absolute;object-fit:contain;filter:drop-shadow(0 8px 9px rgba(60,45,25,.32))}
-.flat .top{left:5%;top:3%;width:68%;height:68%;z-index:2}
-.flat .bottom{right:-2%;top:12%;width:42%;height:72%;z-index:1;transform:rotate(-3deg)}
-.flat .cap{left:-1%;top:1%;width:34%;height:21%;z-index:4;transform:rotate(-16deg)}
-.flat .shoe{left:32%;bottom:0;width:66%;height:35%;z-index:5;transform:rotate(-7deg)}
-.flat .glass{left:0;top:63%;width:36%;height:14%;z-index:4;transform:rotate(-9deg)}
-.flat .watch{left:5%;bottom:0;width:18%;height:23%;z-index:4;transform:rotate(12deg)}
-.flat .swim{left:10%;top:3%;width:64%;height:76%;z-index:2}.flat .dress{left:12%;top:2%;width:62%;height:86%;z-index:2}.flat .bag{left:0;bottom:0;width:34%;height:30%;z-index:4}.flat .acc{right:0;top:0;width:26%;height:22%;z-index:4}
-.flat .sock{left:6%;bottom:0;width:28%;height:26%;z-index:4}
-.pager{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font:italic 400 22px "Cormorant Garamond",Georgia,serif}
-.pager button{width:60px;height:52px;font-size:30px;line-height:1;padding:0}
-.photo{margin-top:18px}.photo>img{display:block;width:100%;max-height:520px;object-fit:contain;margin:10px 0}.photo .row{justify-content:center}
-.thumbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.thumbs img{width:62px;height:62px;object-fit:contain;background:#ebe5da;border-radius:8px;padding:3px}.names{font-size:12px;color:var(--mute);margin-top:6px}
-.pk{display:flex;gap:10px;align-items:center;font-weight:400;padding:4px 0}.pk input{width:20px;height:20px}
-.list{list-style:none;padding:14px 0 0;margin:16px 0 0;border-top:1px solid #cfc6b6;text-align:left}
-.list li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}
-.list span{font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:#7d7365;align-self:center}
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;1,400&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <main id="v"><h1>Meu Guarda-Roupa</h1><p>Carregando…</p></main>
@@ -135,7 +94,7 @@ const HER=[["l_halter","Regata branca gola alta","branco"],["l_amarrar","Blusa b
 ["l_cfino","acc","Cinto fino marrom","marrom","casual encontro passeio"]
 ].map(([id,cat,name,color,o])=>B(id,cat,name,color,o)));
 const CATL={top:"Blusas",bottom:"Calças, shorts e saias",dress:"Vestidos",swim:"Biquínis",shoe:"Calçados",bag:"Bolsas",acc:"Acessórios"};
-let who="t",person=null;
+let who="t",person=null,cf="all";
 // her looks: a dress, or top + bottom; shoes, bag and accessory join in once registered
 function herOpts(){
   const pool=hers().filter(i=>i.oc.includes(oc)),of=c=>pool.filter(i=>i.cat===c),base=of("dress").concat(of("swim")).map(d=>[d]);
@@ -151,6 +110,8 @@ const tile=(i,click)=>el(click?"button":"div",{class:"tile"+(click?"":" card"),o
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const match=(a,b)=>a===b?(a==="preto"||a==="marinho"?0.4:0.2):(PAIR[a]||[]).includes(b)||(PAIR[b]||[]).includes(a)?1:0;
 
+let todayL=null;
+function todayLook(){if(todayL)return todayL;const s0=oc;oc="casual";try{todayL=build()}finally{oc=s0}return todayL}
 let opts=[],idx=0;
 function makeOpts(){
   const seen=new Map();look=null;
@@ -236,7 +197,7 @@ function looksWith(w,p){
   return out;
 }
 function go(t){sw={};swc=null;person=null;target=null;asking=null;tab=t;oc=null;look=null;piece=null;$.textContent="";render();scrollTo(0,0)}
-function title(a,b){$.append(el("h1",{},a),el("p",{},b))}
+function title(a,b){$.append(el("header",{class:"hd"},el("h1",{},a),b?el("p",{},b):null))}
 const LOOK={casual:["Casual","Leve, sem esforço"],encontro:["Encontro","Para uma noite especial"],trabalho:["Trabalho","Alinhado e discreto"],casamento:["Festa","Esporte fino"],passeio:["Passeio","Conforto para o dia todo"],piscina:["Praia","Sol, água e descanso"],treino:["Treino","Movimento"]};
 const PART={swim:"Biquíni",dress:"Vestido",bag:"Bolsa",acc:"Acessório",top:"Blusa",bottom:"Parte de baixo",shoe:"Calçado",watch:"Relógio",cap:"Boné",glass:"Óculos",sock:"Meias"};
 function photoBox(ids,o){
@@ -319,10 +280,17 @@ trip(){
 home(){
   if(oc==="all")return allView();
   if(!oc){
-    title("Olá, Thiago","O que você vai fazer hoje?");
-    $.append(el("div",{class:"g g2"},...Object.entries(OC).map(([k,n])=>el("button",{style:"padding:24px 8px;font-weight:600",onclick:()=>{oc=k;person=null;look=null;render();scrollTo(0,0)}},n))));
-    $.append(el("div",{class:"row"},el("button",{class:"main",style:"flex:1;padding:20px 8px",onclick:()=>{oc="all";person=null;target=null;idx=0;render();scrollTo(0,0)}},"Todos os looks")));
-    $.append(el("label",{class:"chk"},el("input",{type:"checkbox",checked:cold,onchange:e=>cold=e.target.checked}),"Está friozinho"));
+    const hoje=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+    $.append(el("header",{class:"hd"},el("div",{class:"eyebrow"},hoje),el("h1",{},"Olá, Thiago")));
+    const tl=todayLook(),mm=new Map(items().map(x=>[x.id,x]));
+    if(tl){const parts=tl.ids.map(id=>mm.get(id)).filter(Boolean).slice(0,4);
+      $.append(el("section",{class:"hero"},el("div",{class:"eyebrow"},"Look de hoje"),el("div",{class:"name"},LOOK[tl.oc][0]),
+        el("div",{class:"strip"},...parts.map(x=>el("div",{},el("img",{src:x.src,alt:x.name})))),
+        el("button",{onclick:()=>{oc=tl.oc;person="t";makeOpts();opts=[tl].concat(opts.filter(o=>o.key!==tl.key));idx=0;look=tl;render();scrollTo(0,0)}},"Ver look")))}
+    $.append(el("h2",{},"Escolha a ocasião"));
+    $.append(el("div",{class:"g g2",style:"margin-top:0"},...Object.entries(OC).map(([k,n],ix)=>el("button",{class:"occ",onclick:()=>{oc=k;person=null;look=null;render();scrollTo(0,0)}},el("i",{},String(ix+1).padStart(2,"0")),el("b",{},n),el("small",{},LOOK[k][1])))));
+    $.append(el("button",{class:"link",onclick:()=>{oc="all";person=null;target=null;idx=0;render();scrollTo(0,0)}},el("span",{},"Ver todos os looks"),el("span",{},"›")));
+    $.append(el("label",{class:"switch"},el("input",{type:"checkbox",checked:cold,onchange:e=>{cold=e.target.checked;todayL=null}}),"Está friozinho"));
     return;
   }
   
@@ -352,18 +320,14 @@ home(){
 closet(){
   if(piece==="new")return addForm();
   if(piece){const i=(who==="l"?hers():all()).find(x=>x.id===piece);if(i)return detail(i)}
-  const sw=el("div",{class:"row"},...[["t","Roupas Thiago"],["l","Roupas Letícia"]].map(([k,n])=>el("button",{class:who===k?"main":null,"aria-pressed":String(who===k),onclick:()=>{who=k;render()}},n)));
-  if(who==="l"){
-    title("Guarda-roupa da Letícia","Toque numa peça para ver detalhes");
-    $.append(sw,el("div",{class:"row"},el("button",{onclick:()=>{piece="new";render()}},"+ Adicionar peça")));
-    for(const[c,n]of Object.entries(CATL)){const a=hers().filter(i=>i.cat===c);if(a.length)$.append(el("h2",{},n),el("div",{class:"g g3"},...a.map(i=>tile(i,()=>{piece=i.id;idx=0;pf="all";render();scrollTo(0,0)}))))}
-    return;
-  }
-  title("Meu guarda-roupa","Toque numa peça para ver detalhes");
-  $.append(sw);
-  $.append(el("div",{class:"row"},el("button",{class:"main",onclick:()=>{piece="new";render()}},"+ Adicionar peça")));
-  for(const[c,n]of Object.entries(CAT)){const a=all().filter(i=>i.cat===c);if(!a.length)continue;
-    $.append(el("h2",{},n),el("div",{class:"g g3"},...a.map(i=>{const t=tile(i,()=>{piece=i.id;idx=0;pf="all";render();scrollTo(0,0)});if(hidden(i.id))t.style.opacity=".4";return t})))}
+  const sw=el("div",{class:"seg"},...[["t","Thiago"],["l","Letícia"]].map(([k,n])=>el("button",{class:who===k?"on":null,"aria-pressed":String(who===k),onclick:()=>{who=k;cf="all";render()}},n)));
+  const C=who==="l"?CATL:CAT,list=who==="l"?hers():all();
+  if(cf!=="all"&&!C[cf])cf="all";
+  title(who==="l"?"Guarda-roupa da Letícia":"Guarda-roupa",list.length+" peças");
+  $.append(sw,el("div",{class:"chips"},...[["all","Todas"]].concat(Object.entries(C).filter(([c])=>list.some(i=>i.cat===c))).map(([k,n])=>el("button",{class:cf===k?"on":null,"aria-pressed":String(cf===k),onclick:()=>{cf=k;render()}},n))));
+  for(const[c,n]of Object.entries(C)){if(cf!=="all"&&cf!==c)continue;const a=list.filter(i=>i.cat===c);if(!a.length)continue;
+    $.append(el("h2",{},n+" · "+a.length),el("div",{class:"g g3",style:"margin-top:0"},...a.map(i=>{const t=tile(i,()=>{piece=i.id;idx=0;pf="all";render();scrollTo(0,0)});if(who==="t"&&hidden(i.id))t.style.opacity=".4";return t})))}
+  $.append(el("button",{class:"main fab","aria-label":"Adicionar peça",onclick:()=>{piece="new";render()}},"+"));
 },
 colors(){
   title("Guia de cores","Toque numa cor para ver o que combina");
@@ -425,12 +389,15 @@ function addForm(){
   }},"Salvar peça");
   $.append(el("label",{},"Foto",file),el("label",{},"Nome",name),el("label",{},"Tipo",cat),el("label",{},"Cor",cor),el("label",{},"Ocasiões"),...boxes,msg,el("div",{class:"row"},el("button",{onclick:()=>{piece=null;$.textContent="";render()}},"Cancelar"),ok));
 }
+const ICON={home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',trip:'<svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 13h16"/></svg>',closet:'<svg viewBox="0 0 24 24"><path d="M12 8V7a2 2 0 1 0-2-2M12 8l8.2 5.6a1 1 0 0 1-.6 1.8H4.4a1 1 0 0 1-.6-1.8L12 8z"/><path d="M4 19h16"/></svg>',colors:'<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></svg>',favs:'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'};
+let lastSig="";
 function render(){
+  const sig=[tab,oc,person,piece,who,target&&target.k].join("|");$.classList.toggle("enter",sig!==lastSig);lastSig=sig;
   if(piece==="new"&&$.querySelector("input[type=file]"))return;
   $.textContent="";views[tab]();
   if(status)$.append(el("p",{style:"font-size:13px;margin-top:18px"},status));
   const n=document.getElementById("nav");n.textContent="";
-  for(const[k,t]of[["home","Início"],["trip","Viagens"],["closet","Roupas"],["colors","Cores"],["favs","Favoritos"]])n.append(el("button",{class:k===tab?"on":null,onclick:()=>go(k)},t));
+  for(const[k,t]of[["home","Início"],["trip","Viagens"],["closet","Roupas"],["colors","Cores"],["favs","Favoritos"]]){const b=el("button",{class:k===tab?"on":null,"aria-label":t,"aria-current":k===tab?"page":null,onclick:()=>go(k)},el("span",{}),t);b.firstChild.innerHTML=ICON[k];n.append(b)}
 }
 render();
 // ---- armazenamento local (IndexedDB) ----
