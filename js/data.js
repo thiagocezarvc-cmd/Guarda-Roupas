@@ -1,5 +1,5 @@
 // Catálogo, constantes e dados fixos (roupas, ocasiões, cores, viagem)
-const OC={casual:"Saída casual",encontro:"Encontro",trabalho:"Trabalho",casamento:"Casamento",passeio:"Passeio e viagem",piscina:"Praia e piscina",treino:"Treino"};
+const OC={casual:"Saída casual",encontro:"Encontro",trabalho:"Trabalho",casamento:"Casamento",paddock:"Paddock",passeio:"Passeio e viagem",piscina:"Praia e piscina",treino:"Treino"};
 const CAT={top:"Blusas",bottom:"Calças e shorts",shoe:"Calçados",watch:"Relógios",cap:"Bonés",glass:"Óculos",sock:"Meias"};
 const COL={marinho:["Azul-marinho","#1f2946"],preto:["Preto","#161616"],branco:["Branco","#fafafa"],bege:["Bege","#d6c4a5"],cinza:["Cinza","#8b8b8b"],terracota:["Terracota","#ab552d"],marrom:["Marrom","#5a3a28"],rosa:["Rosa bebê","#f3c4d3"],azulbebe:["Azul bebê","#9bb5dd"],verde:["Verde","#2f6a45"],bordo:["Bordô","#6e2433"],militar:["Verde militar","#3d4a28"],jeans:["Jeans claro","#a9bdcf"],amarelo:["Amarelo","#f2d675"],royal:["Azul royal","#2a2f9e"],menta:["Verde menta","#b5d3bd"]};
 const PAIR={marinho:["branco","bege","preto","cinza","rosa","azulbebe","terracota"],preto:["branco","bege","cinza","marinho","terracota"],branco:["marinho","preto","bege","cinza","terracota","marrom","rosa","azulbebe"],bege:["marinho","preto","branco","marrom","terracota"],cinza:["branco","preto","marinho","terracota","rosa"],terracota:["bege","marinho","cinza","branco","preto"],marrom:["bege","branco"],rosa:["marinho","branco","cinza"],azulbebe:["marinho","branco","bege"],verde:["branco","preto","bege"],bordo:["bege","branco","preto","cinza","marinho"],militar:["bege","branco","preto","marrom"],jeans:["preto","branco","marinho","militar","bordo","cinza","bege"],amarelo:["branco","jeans","marinho","preto","marrom","bege"],royal:["branco","preto","bege","jeans"],menta:["branco","bege","marrom","jeans","preto"]};
@@ -69,7 +69,7 @@ const HER=[["l_halter","Regata branca gola alta","branco"],["l_amarrar","Blusa b
 ["l_cfino","acc","Cinto fino marrom","marrom","casual encontro passeio"]
 ].map(([id,cat,name,color,o])=>B(id,cat,name,color,o)));
 const CATL={top:"Blusas",bottom:"Calças, shorts e saias",dress:"Vestidos",swim:"Biquínis",shoe:"Calçados",bag:"Bolsas",acc:"Acessórios"};
-const LOOK={casual:["Casual","Leve, sem esforço"],encontro:["Encontro","Para uma noite especial"],trabalho:["Trabalho","Alinhado e discreto"],casamento:["Festa","Esporte fino"],passeio:["Passeio","Conforto para o dia todo"],piscina:["Praia","Sol, água e descanso"],treino:["Treino","Movimento"]};
+const LOOK={casual:["Casual","Leve, sem esforço"],encontro:["Encontro","Para uma noite especial"],trabalho:["Trabalho","Alinhado e discreto"],casamento:["Festa","Esporte fino"],paddock:["Paddock","Smart casual de autódromo"],passeio:["Passeio","Conforto para o dia todo"],piscina:["Praia","Sol, água e descanso"],treino:["Treino","Movimento"]};
 const PART={swim:"Biquíni",dress:"Vestido",bag:"Bolsa",acc:"Acessório",top:"Blusa",bottom:"Parte de baixo",shoe:"Calçado",watch:"Relógio",cap:"Boné",glass:"Óculos",sock:"Meias"};
 const DAYS=[["0512","Sáb 05/12"],["0612","Dom 06/12"],["0712","Seg 07/12"],["0812","Ter 08/12"],["0912","Qua 09/12"]];
 const SLOT={d:"Dia",n:"Noite"};
@@ -83,3 +83,13 @@ const REC={
 "0912-d":L("passeio","item-1796432230520 p_beige sh_white w_seiko cap_navy gl_moscot")};
 // pieces he takes regardless of the day looks
 const TAKE="w_green w_seiko w_brown w_square t_henley df_white df_brown s_grey sh_run socks cap_beige cap_navy gl_wood gl_grey gl_moscot sh_black sh_white sh_beige t_black item-1796432230520".split(" ");
+
+// ---- Paddock (Stock Car, Interlagos 13/12): peças liberadas + looks fixos ----
+"t_polo t_henley t_navy3 t_off p_navy p_beige p_jeans p_black sh_beige sh_black w_brown w_seiko w_green cap_navy cap_beige gl_moscot gl_grey".split(" ")
+  .forEach(id=>{const i=BASE.find(x=>x.id===id);if(i&&!i.oc.includes("paddock"))i.oc.push("paddock")});
+const PADDOCK_LOOKS=[
+  {key:"paddock-slipon",oc:"paddock",ids:"t_polo p_navy sh_beige w_brown cap_navy gl_moscot".split(" ")},
+  {key:"paddock-reserva",oc:"paddock",ids:"t_polo p_beige sh_black w_seiko cap_beige gl_moscot".split(" ")}
+];
+// evita calça bege com slip-on bege (tudo da mesma cor)
+const paddockOk=ids=>!(ids.includes("p_beige")&&ids.includes("sh_beige"));

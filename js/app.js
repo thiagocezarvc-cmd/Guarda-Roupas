@@ -26,7 +26,10 @@ let opts=[],idx=0;
 function makeOpts(){
   const seen=new Map();look=null;
   for(let n=0;n<200&&seen.size<10;n++){const l=build();if(!l)break;if(!seen.has(l.key))seen.set(l.key,l);look=l}
-  opts=[...seen.values()];idx=0;look=opts[0]||null;
+  opts=[...seen.values()];
+  if(oc==="paddock"){const have=new Set(items().map(i=>i.id));
+    opts=PADDOCK_LOOKS.filter(l=>l.ids.every(id=>have.has(id))).concat(opts.filter(l=>paddockOk(l.ids)&&!PADDOCK_LOOKS.some(p=>p.key===l.key)))}
+  idx=0;look=opts[0]||null;
 }
 function step(d){if(opts.length<2)return;idx=(idx+d+opts.length)%opts.length;look=opts[idx];render()}
 let x0=null,y0=0;
@@ -73,6 +76,7 @@ function everyLook(w,keep){
       if(w==="t")extra=["shoe","watch","cap","glass","sock"].filter(c=>!(o==="piscina"&&c==="watch")&&!((o==="encontro"||o==="casamento")&&(c==="cap"||c==="glass"))&&!(o==="trabalho"&&c==="cap"));
       const more=extra.map(c=>{let l=of(c);if(c==="shoe"){const good=l.filter(s=>match(s.color,a[a.length-1].color)>0);if(w==="t"&&good.length)l=good}return l.length&&at(l)}).filter(Boolean);
       if(w==="t"&&!more.some(i=>i.cat==="shoe"))continue;
+      if(o==="paddock"&&!paddockOk(a.concat(more).map(i=>i.id)))continue;
       seen.set(key,{key,oc:o,fits:[o],who:w,ids:a.concat(more).map(i=>i.id)});
     }
   }
@@ -203,6 +207,8 @@ home(){
     if(a.length)$.append(el("h2",{},"Peças que já combinam com a ocasião"),el("div",{class:"g g3"},...a.map(i=>tile(i))));
     $.append(back);return;
   }
+  if(person==="t"&&oc==="paddock"&&look&&look.key==="paddock-slipon")$.append(el("p",{class:"note"},"Look principal, com slip-on bege. Se o dia estiver firme, é o mais elegante. Passe impermeabilizante antes de sair."));
+  if(person==="t"&&oc==="paddock"&&look&&look.key==="paddock-reserva")$.append(el("p",{class:"note"},"Com o tênis preto Reserva: o mais prático para o dia inteiro e para chuva. Leve o slip-on só se o tempo estiver firme."));
   if(person==="t"&&oc==="casamento")$.append(el("p",{class:"note"},"Ainda não há camisa social, blazer ou sapato social cadastrados. Isto é um esporte fino simples; confira o traje do convite."));
     if(!look){$.append(el("p",{class:"card"},oc==="treino"?"Falta uma blusa de treino para montar o look completo.":"Ainda faltam peças para esta ocasião."));
     if(oc==="treino")$.append(lookCard(items().filter(i=>i.oc.includes("treino")&&i.cat!=="cap").map(i=>i.id),"treino"));
