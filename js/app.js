@@ -276,8 +276,11 @@ function detail(i){
 async function shrink(file){
   const url=URL.createObjectURL(file),img=new Image();img.src=url;await img.decode();
   const s=Math.min(1,900/Math.max(img.width,img.height)),c=el("canvas");c.width=img.width*s;c.height=img.height*s;
-  c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-  return new Promise(r=>c.toBlob(r,"image/jpeg",.85));
+  const g=c.getContext("2d");g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  // foto já recortada (com transparência) fica em PNG; foto comum continua em JPEG leve
+  const px=g.getImageData(0,0,c.width,c.height).data;let alpha=false;
+  for(let i=3;i<px.length;i+=4*7){if(px[i]<250){alpha=true;break}}
+  return new Promise(r=>alpha?c.toBlob(r,"image/png"):c.toBlob(r,"image/jpeg",.85));
 }
 function addForm(){
   title(who==="l"?"Peça da Letícia":"Nova peça","A foto entra como está, sem recorte do fundo");
