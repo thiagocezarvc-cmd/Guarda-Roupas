@@ -27,6 +27,18 @@ function cutout(src,tol=30){
     if(x<w-1&&!bg[i+1]&&dist[i+1]<=tol){bg[i+1]=1;st[sp++]=i+1}
     if(y>0&&!bg[i-w]&&dist[i-w]<=tol){bg[i-w]=1;st[sp++]=i-w}
     if(y<h-1&&!bg[i+w]&&dist[i+w]<=tol){bg[i+w]=1;st[sp++]=i+w}}
+  // fica só a peça: o pedaço (não-fundo) com mais área na região central da foto.
+  // Pessoas, pés, piso e outros objetos soltos nas bordas viram fundo.
+  {const comp=new Int32Array(n),cx0=w*.2,cx1=w*.8,cy0=h*.25,cy1=h*.75;let best=0,bestC=-1,id=0;const cs=[];
+   for(let s0=0;s0<n;s0++){if(bg[s0]||comp[s0])continue;id++;let c=0,p2=0;st[p2++]=s0;comp[s0]=id;
+     while(p2){const i=st[--p2],x=i%w,y=(i-x)/w;if(x>=cx0&&x<cx1&&y>=cy0&&y<cy1)c++;
+       if(x>0&&!bg[i-1]&&!comp[i-1]){comp[i-1]=id;st[p2++]=i-1}
+       if(x<w-1&&!bg[i+1]&&!comp[i+1]){comp[i+1]=id;st[p2++]=i+1}
+       if(y>0&&!bg[i-w]&&!comp[i-w]){comp[i-w]=id;st[p2++]=i-w}
+       if(y<h-1&&!bg[i+w]&&!comp[i+w]){comp[i+w]=id;st[p2++]=i+w}}
+     cs[id]=c;if(c>bestC){bestC=c;best=id}}
+   // peças listradas ou estampadas se partem em vários pedaços: guarda os que também passam pelo centro
+   if(best)for(let i=0;i<n;i++)if(!bg[i]&&cs[comp[i]]<bestC*.08)bg[i]=1}
   // borda suave: perto do fundo, a transparência acompanha a distância da cor
   const near=new Uint8Array(n);
   for(let pass=0;pass<2;pass++){const prev=pass?near:bg,nx=new Uint8Array(n);
