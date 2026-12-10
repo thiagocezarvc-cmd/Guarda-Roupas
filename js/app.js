@@ -142,7 +142,40 @@ function lookCard(ids,o,lk){
     el("ul",{class:"list"},...a.map(i=>el("li",{style:lk&&alts(i.cat).length?"cursor:pointer":null,onclick:lk&&alts(i.cat).length?()=>{swc=swc===i.cat?null:i.cat;render()}:null},el("span",{},PART[i.cat]),i.name+(lk&&alts(i.cat).length?(swc===i.cat?" ▴":" ▾"):"")))),
     lk&&el("p",{class:"names"},"Toque numa peça da lista para ver opções de troca."),
     open&&el("div",{class:"card"},el("b",{},"Trocar "+PART[swc].toLowerCase()+" por:"),el("div",{class:"thumbs"},...alts(swc).map(i=>el("button",{class:"tile","aria-label":i.name,style:"width:84px;padding:4px",onclick:()=>put(swc,i.id)},el("div",{class:"pic"},el("img",{src:i.src,alt:i.name})),el("span",{style:"font-size:10px"},i.name))))),
-    photoBox(ids,o));
+    photoBox(ids,o),
+    el("button",{class:"mini ghost share",onclick:e=>shareLook(a,o,e.currentTarget)},"Compartilhar como imagem"));
+}
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+async function shareLook(parts,o,btn){
+  const old=btn.textContent;btn.disabled=true;btn.textContent="Gerando…";
+  try{
+    try{await Promise.all([document.fonts.load('500 80px "Cormorant Garamond"'),document.fonts.load('500 30px Jost')])}catch(e){}
+    const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+    g.fillStyle="#ebe5da";g.fillRect(0,0,W,H);
+    g.textAlign="center";g.fillStyle="#8a8071";g.font='500 26px Jost, sans-serif';
+    if("letterSpacing"in g)g.letterSpacing="6px";g.fillText("LOOK",W/2,110);if("letterSpacing"in g)g.letterSpacing="0px";
+    const[n,sub]=LOOK[o]||["",""];
+    g.fillStyle="#2b2721";g.font='500 92px "Cormorant Garamond", Georgia, serif';g.fillText(n,W/2,205);
+    g.fillStyle="#6f675a";g.font='italic 400 34px "Cormorant Garamond", Georgia, serif';g.fillText(sub,W/2,258);
+    g.fillStyle="#c9bfae";g.fillRect(W/2-40,292,80,2);
+    const imgs=await Promise.all(parts.map(async i=>({i,im:await loadImg(i.src).catch(()=>null)})));
+    const big=imgs.filter(x=>x.im&&["top","dress","swim","bottom"].includes(x.i.cat)),sm=imgs.filter(x=>x.im&&!["top","dress","swim","bottom"].includes(x.i.cat));
+    const fit=(x,bx,by,bw,bh)=>{const r=Math.min(bw/x.im.width,bh/x.im.height),w=x.im.width*r,h=x.im.height*r;g.drawImage(x.im,bx+(bw-w)/2,by+(bh-h)/2,w,h)};
+    const top=330,bottom=1090,mainW=sm.length?700:W-120,mainX=sm.length?60:60,bh=big.length?(bottom-top-(big.length-1)*10)/big.length:0;
+    big.forEach((x,k)=>fit(x,mainX,top+k*(bh+10),mainW,bh));
+    if(sm.length){const sx=mainX+mainW+20,sw_=W-60-sx,sh=(bottom-top-(sm.length-1)*10)/sm.length;sm.forEach((x,k)=>fit(x,sx,top+k*(sh+10),sw_,Math.min(sh,260)))}
+    g.fillStyle="#6f675a";g.font='500 27px Jost, sans-serif';
+    const names=parts.map(i=>i.name).join("  ·  ");
+    const words=names.split("  ·  "),lines=[];let cur="";
+    for(const w of words){const t=cur?cur+"  ·  "+w:w;if(g.measureText(t).width>W-140&&cur){lines.push(cur);cur=w}else cur=t}
+    if(cur)lines.push(cur);
+    lines.slice(0,3).forEach((l,k)=>g.fillText(l,W/2,1150+k*42));
+    g.fillStyle="#a39a8a";g.font='500 22px Jost, sans-serif';g.fillText("Meu Guarda-Roupa",W/2,H-42);
+    const blob=await new Promise(ok=>c.toBlob(ok,"image/png")),f=new File([blob],"look-"+o+".png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:"Look "+n});return}catch(e){if(e&&e.name==="AbortError")return}}
+    const a=el("a",{href:URL.createObjectURL(f),download:f.name});document.body.append(a);a.click();a.remove();
+  }catch(e){btn.textContent="Não consegui gerar";setTimeout(()=>{btn.textContent=old},2000);btn.disabled=false;return}
+  finally{if(btn.textContent==="Gerando…")btn.textContent=old;btn.disabled=false}
 }
 
 let target=null,asking=null,tripSel="stock",newTrip=false;
