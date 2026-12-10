@@ -185,7 +185,62 @@ function customDays(t){const out=[],a=new Date(t.start+"T12:00"),b=new Date(t.en
   return out}
 const myTrips=()=>docs("mytrip-").map(([k,d])=>({...d,id:k.slice(7)}));
 const check=(k,text)=>el("label",{class:"pk"+(mine[k]?" done":"")},el("input",{type:"checkbox",checked:!!mine[k],onchange:e=>save(k,e.target.checked?{ok:1}:null)}),text);
+let mix={},mixWho="t";
+const MIXCATS={t:["top","bottom","shoe","watch","cap","glass"],l:["top","bottom","dress","swim","shoe","bag","acc"]};
+const mixPool=()=>mixWho==="l"?hers():items();
+const mixSel=()=>{const m=new Map(mixPool().map(i=>[i.id,i]));return Object.values(mix).map(id=>m.get(id)).filter(Boolean)};
+const BODY=["top","bottom","dress","swim"];
+function mixScore(i,sel){
+  const a=sel.filter(x=>x.cat!==i.cat);if(!a.length)return null;
+  let t=0;
+  for(const x of a){
+    const body=BODY.includes(i.cat)&&BODY.includes(x.cat),shoeB=(i.cat==="shoe"&&x.cat==="bottom")||(i.cat==="bottom"&&x.cat==="shoe");
+    const w=body||shoeB?1:(i.cat==="shoe"||x.cat==="shoe")&&(BODY.includes(i.cat)||BODY.includes(x.cat))?0.5:0.3;
+    const occ=i.oc.some(o=>x.oc.includes(o))?0.5:-1;
+    t+=w*match(i.color,x.color)+occ;
+  }
+  return t/a.length;
+}
+const mixLabel=sc=>sc==null?null:sc>=1?["Combina muito","hi"]:sc>=0.4?["Combina","ok"]:["Pouco indicado","lo"];
+function mixPick(i){
+  const c=i.cat,body=BODY.includes(c);
+  if(mix[c]===i.id){delete mix[c];return}
+  if(body){if(c==="dress"||c==="swim"){delete mix.top;delete mix.bottom;delete mix[c==="dress"?"swim":"dress"]}else{delete mix.dress;delete mix.swim}}
+  mix[c]=i.id;
+}
+function mixComplete(){
+  const pool=mixPool();
+  for(const c of ["top","bottom","shoe","watch"]){
+    if(mix[c]||(mixWho==="l"&&c==="watch"))continue;
+    if(mixWho==="l"&&(mix.dress||mix.swim)&&(c==="top"||c==="bottom"))continue;
+    const sel=mixSel(),a=pool.filter(i=>i.cat===c);
+    if(!a.length)continue;
+    a.sort((x,y)=>(mixScore(y,sel)??0)-(mixScore(x,sel)??0));mix[c]=a[0].id;
+  }
+}
 const views={
+mix(){
+  title("Montar look","Escolha o que quer usar e veja o que combina");
+  $.append(el("div",{class:"seg"},...[["t","Thiago"],["l","Letícia"]].map(([k,n])=>el("button",{class:mixWho===k?"on":null,onclick:()=>{mixWho=k;mix={};render()}},n))));
+  const sel=mixSel(),cats=MIXCATS[mixWho];
+  let tail=null;
+  if(sel.length){
+    const occs=sel.reduce((a,i)=>a.filter(o=>i.oc.includes(o)),Object.keys(OC)),o=occs[0]||sel[0].oc[0]||"casual",ids=sel.map(i=>i.id),fk="fav-"+o+"-"+ids.slice().sort().join("-");
+    $.append(el("div",{class:"strip light"},...sel.map(i=>el("div",{},el("img",{src:i.src,alt:i.name})))),el("p",{class:"names"},sel.map(i=>i.name).join(" · ")));
+    $.append(el("div",{class:"row"},el("button",{onclick:()=>{mixComplete();render()}},"Completar para mim"),sel.length>1&&el("button",{onclick:()=>{const t=document.getElementById("mixlook");t&&t.scrollIntoView({behavior:"smooth",block:"start"})}},"Ver look ↓"),el("button",{class:"ghost",onclick:()=>{mix={};render()}},"Limpar")));
+    if(sel.length>1)tail=el("div",{id:"mixlook"},lookCard(ids,o),el("div",{class:"row"},el("button",{class:"main",onclick:()=>save(fk,mine[fk]?null:{oc:o,ids})},mine[fk]?"♥ Favoritado":"♡ Favoritar")),...(occs.length?[]:[el("p",{class:"note"},"Essas peças não costumam ser usadas juntas na mesma ocasião.")]));
+  }
+  const pool=mixPool();
+  for(const c of cats){
+    let a=pool.filter(i=>i.cat===c);if(!a.length)continue;
+    const sc=new Map(a.map(i=>[i.id,mixScore(i,sel)]));
+    if(sel.some(x=>x.cat!==c))a=a.slice().sort((x,y)=>(mix[c]===y.id)-(mix[c]===x.id)||(sc.get(y.id)??0)-(sc.get(x.id)??0));
+    $.append(el("h3",{class:"day"},PART[c]+" · "+a.length),el("div",{class:"mixrow"},...a.map(i=>{
+      const lb=mixLabel(sc.get(i.id)),on=mix[c]===i.id;
+      return el("button",{class:"tile mixt"+(on?" sel":"")+(lb&&!on?" "+lb[1]:""),"aria-pressed":String(on),onclick:()=>{mixPick(i);render()}},el("div",{class:"pic"},el("img",{src:i.src,alt:i.name,loading:"lazy"})),el("span",{},i.name),lb&&!on?el("em",{},lb[0]):on?el("em",{},"Escolhido"):null)})));
+  }
+  if(tail)$.append(tail);
+},
 trip(){
   const mt=myTrips(),cur=mt.find(t=>t.id===tripSel),isStock=!cur;
   title("Viagens",isStock?"São Paulo · Experiência Stock Car, 11 a 14/12":cur.name);
@@ -377,7 +432,7 @@ function addForm(){
   }},"Salvar peça");
   $.append(el("label",{},"Foto",file),prev,seg,tolBox,cm,el("label",{},"Nome",name),el("label",{},"Tipo",cat),el("label",{},"Cor",cor),el("label",{},"Ocasiões"),...boxes,msg,el("div",{class:"row"},el("button",{onclick:()=>{piece=null;$.textContent="";render()}},"Cancelar"),ok));
 }
-const ICON={home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',trip:'<svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 13h16"/></svg>',closet:'<svg viewBox="0 0 24 24"><path d="M12 8V7a2 2 0 1 0-2-2M12 8l8.2 5.6a1 1 0 0 1-.6 1.8H4.4a1 1 0 0 1-.6-1.8L12 8z"/><path d="M4 19h16"/></svg>',colors:'<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></svg>',favs:'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'};
+const ICON={mix:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M16.5 13v7M13 16.5h7"/></svg>',home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',trip:'<svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 13h16"/></svg>',closet:'<svg viewBox="0 0 24 24"><path d="M12 8V7a2 2 0 1 0-2-2M12 8l8.2 5.6a1 1 0 0 1-.6 1.8H4.4a1 1 0 0 1-.6-1.8L12 8z"/><path d="M4 19h16"/></svg>',colors:'<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></svg>',favs:'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'};
 let lastSig="";
 const b64=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
 async function backupOut(){
@@ -407,7 +462,7 @@ function render(){
   views[tab]();
   if(status)$.append(el("p",{style:"font-size:13px;margin-top:18px"},status));
   const n=document.getElementById("nav");n.textContent="";
-  for(const[k,t]of[["home","Início"],["trip","Viagens"],["closet","Roupas"],["colors","Cores"],["favs","Favoritos"]]){const b=el("button",{class:k===tab?"on":null,"aria-label":t,"aria-current":k===tab?"page":null,onclick:()=>go(k)},el("span",{}),t);b.firstChild.innerHTML=ICON[k];n.append(b)}
+  for(const[k,t]of[["home","Início"],["mix","Montar"],["trip","Viagens"],["closet","Roupas"],["colors","Cores"],["favs","Favoritos"]]){const b=el("button",{class:k===tab?"on":null,"aria-label":t,"aria-current":k===tab?"page":null,onclick:()=>go(k)},el("span",{}),t);b.firstChild.innerHTML=ICON[k];n.append(b)}
 }
 render();
 // ---- armazenamento local (IndexedDB) ----

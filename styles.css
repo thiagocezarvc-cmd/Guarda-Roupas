@@ -162,3 +162,11 @@ input[type=file]{padding:18px 13px;border-style:dashed}
   .homegrid .g2:has(.occ){grid-template-columns:repeat(3,minmax(0,1fr))}
   .homegrid .card{max-width:none}
 }
+
+/* montar look */
+.mixrow{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;margin:0 -2px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.mixt{flex:0 0 92px;scroll-snap-align:start;position:relative}
+.mixt .pic{border-radius:var(--r-md);outline:2px solid transparent;outline-offset:-2px;transition:outline-color .15s}
+.mixt em{font-style:normal;font-size:11px;font-weight:600;padding:0 2px;color:var(--mute)}
+.mixt.hi em{color:#2f6a45}.mixt.lo{opacity:.55}.mixt.lo em{color:#9a8a6a}
+.mixt.sel .pic{outline-color:var(--accent)}.mixt.sel em{color:var(--accent)}
