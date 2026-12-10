@@ -13,8 +13,9 @@ function herOpts(){
   idx=0;look=opts[0]||null;
 }
 const added=w=>docs("item-").filter(([,d])=>(d.who||"t")===w).map(([k,d])=>({...d,id:k,oc:d.oc||[],src:blobURL[d.asset]||"",user:1}));
-const all=()=>BASE.concat(added("t"));
-const hers=()=>HER.concat(added("l"));
+const withCol=i=>{const o=mine["color-"+i.id];return o&&COL[o.c]?{...i,color:o.c}:i};
+const all=()=>BASE.concat(added("t")).map(withCol);
+const hers=()=>HER.concat(added("l")).map(withCol);
 const items=()=>all().filter(i=>!hidden(i.id));
 const tile=(i,click)=>el(click?"button":"div",{class:"tile"+(click?"":" card"),onclick:click},el("div",{class:"pic"},el("img",{src:i.src,alt:i.name,loading:"lazy"})),el("span",{},i.name));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -400,6 +401,12 @@ favs(){
 function detail(i){
   title(i.name,COL[i.color]?.[0]||"");
   $.append(el("div",{class:"hero-pic"},el("div",{class:"pic"},el("img",{src:i.src,alt:i.name}))));
+  {
+    const orig=(BASE.concat(HER).find(x=>x.id===i.id)||{}).color,has=mine["color-"+i.id];
+    $.append(el("div",{class:"card"},el("b",{},"Cor: "),el("b",{class:"cname"},COL[i.color]?COL[i.color][0]:i.color),
+      el("div",{class:"cpick"},...Object.entries(COL).map(([k,v])=>el("button",{type:"button","aria-label":v[0],title:v[0],class:k===i.color?"on":null,onclick:()=>save("color-"+i.id,{c:k})},el("i",{style:"background:"+v[1]})))),
+      has&&orig&&orig!==i.color?el("button",{class:"mini ghost",style:"margin-top:10px",onclick:()=>save("color-"+i.id,null)},"Voltar à cor original ("+(COL[orig]?COL[orig][0]:orig)+")"):null));
+  }
   if(who==="t"&&i.oc.length)$.append(el("div",{class:"tags"},...i.oc.map(o=>el("span",{class:"tag"},OC[o]))));
   $.append(el("div",{class:"row"},who==="t"&&el("button",{onclick:()=>save("hide-"+i.id,{h:hidden(i.id)?0:1})},hidden(i.id)?"Voltar a usar":"Não sugerir"),
     i.user?el("button",{onclick:e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Toque de novo para excluir";return}piece=null;save(i.id,null);assets?.delete(i.asset).catch(()=>{})}},"Excluir"):null));
