@@ -235,16 +235,17 @@ home(){
   if(!oc){
     const hoje=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
     $.append(el("header",{class:"hd"},el("div",{class:"eyebrow"},hoje),el("h1",{},"Olá, Thiago")));
-    const tl=todayLook(),mm=new Map(items().map(x=>[x.id,x]));
+    const tl=todayLook(),mm=new Map(items().map(x=>[x.id,x])),HL=el("div",{class:"hl"}),HR=el("div",{class:"hr"});
+    $.append(el("div",{class:"homegrid"},HL,HR));
     if(tl){const parts=tl.ids.map(id=>mm.get(id)).filter(Boolean).slice(0,4);
-      $.append(el("section",{class:"hero"},el("div",{class:"eyebrow"},"Look de hoje"),el("div",{class:"name"},LOOK[tl.oc][0]),
+      HL.append(el("section",{class:"hero"},el("div",{class:"eyebrow"},"Look de hoje"),el("div",{class:"name"},LOOK[tl.oc][0]),
         el("div",{class:"strip"},...parts.map(x=>el("div",{},el("img",{src:x.src,alt:x.name})))),
         el("button",{onclick:()=>{oc=tl.oc;person="t";makeOpts();opts=[tl].concat(opts.filter(o=>o.key!==tl.key));idx=0;look=tl;render();scrollTo(0,0)}},"Ver look")))}
-    $.append(el("h2",{},"Escolha a ocasião"));
-    $.append(el("div",{class:"g g2",style:"margin-top:0"},...Object.entries(OC).map(([k,n],ix)=>el("button",{class:"occ",onclick:()=>{oc=k;person=null;look=null;render();scrollTo(0,0)}},el("i",{},String(ix+1).padStart(2,"0")),el("b",{},n),el("small",{},LOOK[k][1])))));
-    $.append(el("button",{class:"link",onclick:()=>{oc="all";person=null;target=null;idx=0;render();scrollTo(0,0)}},el("span",{},"Ver todos os looks"),el("span",{},"›")));
-    $.append(el("label",{class:"switch"},el("input",{type:"checkbox",checked:cold,onchange:e=>{cold=e.target.checked;todayL=null}}),"Está friozinho"));
-    $.append(backupCard());
+    HR.append(el("h2",{},"Escolha a ocasião"));
+    HR.append(el("div",{class:"g g2",style:"margin-top:0"},...Object.entries(OC).map(([k,n],ix)=>el("button",{class:"occ",onclick:()=>{oc=k;person=null;look=null;render();scrollTo(0,0)}},el("i",{},String(ix+1).padStart(2,"0")),el("b",{},n),el("small",{},LOOK[k][1])))));
+    HR.append(el("button",{class:"link",onclick:()=>{oc="all";person=null;target=null;idx=0;render();scrollTo(0,0)}},el("span",{},"Ver todos os looks"),el("span",{},"›")));
+    HL.append(el("label",{class:"switch"},el("input",{type:"checkbox",checked:cold,onchange:e=>{cold=e.target.checked;todayL=null}}),"Está friozinho"));
+    HR.append(backupCard());
     return;
   }
   

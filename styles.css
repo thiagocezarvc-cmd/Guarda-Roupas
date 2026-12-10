@@ -154,3 +154,11 @@ input[type=file]{padding:18px 13px;border-style:dashed}
   .hero-pic{max-width:340px}
 }
 @media (min-width:1100px){.g3{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (min-width:760px){
+  .homegrid{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:var(--sp-6,40px);align-items:start}
+  .homegrid .hl{position:sticky;top:20px}
+  .homegrid .hero{max-width:none;margin-top:0}
+  .homegrid .hr h2{margin-top:0}
+  .homegrid .g2:has(.occ){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .homegrid .card{max-width:none}
+}
