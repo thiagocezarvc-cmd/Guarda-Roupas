@@ -27,8 +27,8 @@ function makeOpts(){
   const seen=new Map();look=null;
   for(let n=0;n<200&&seen.size<10;n++){const l=build();if(!l)break;if(!seen.has(l.key))seen.set(l.key,l);look=l}
   opts=[...seen.values()];
-  if(oc==="paddock"){const have=new Set(items().map(i=>i.id));
-    opts=PADDOCK_LOOKS.filter(l=>l.ids.every(id=>have.has(id))).concat(opts.filter(l=>paddockOk(l.ids)&&!PADDOCK_LOOKS.some(p=>p.key===l.key)))}
+  if(CURATED[oc]){const have=new Set(items().map(i=>i.id)),cur=CURATED[oc].filter(l=>l.ids.split(" ").every(id=>have.has(id))).map(l=>({key:l.key,oc,ids:l.ids.split(" ")}));
+    opts=cur.concat(opts.filter(l=>!cur.some(p=>p.key===l.key)))}
   idx=0;look=opts[0]||null;
 }
 function step(d){if(opts.length<2)return;idx=(idx+d+opts.length)%opts.length;look=opts[idx];render()}
@@ -47,7 +47,7 @@ function build(must){
   const out=[...pair,pick(good.length?good:shoes)];
   for(const c of["watch","cap","glass","sock"]){
     if(oc==="piscina"&&c==="watch")continue;
-    if((oc==="encontro"||oc==="casamento")&&(c==="cap"||c==="glass"))continue;
+    if((oc==="encontro"||oc==="casamento"||oc==="coquetel")&&(c==="cap"||c==="glass"))continue;
     if(oc==="trabalho"&&c==="cap")continue;
     const a=of(c);if(a.length)out.push(pick(a));
   }
@@ -73,10 +73,9 @@ function everyLook(w,keep){
       if(seen.has(key)){seen.get(key).fits.push(o);continue}
       const h=hash(key),at=l=>l[h%l.length];
       let extra=["shoe","bag","acc"];
-      if(w==="t")extra=["shoe","watch","cap","glass","sock"].filter(c=>!(o==="piscina"&&c==="watch")&&!((o==="encontro"||o==="casamento")&&(c==="cap"||c==="glass"))&&!(o==="trabalho"&&c==="cap"));
+      if(w==="t")extra=["shoe","watch","cap","glass","sock"].filter(c=>!(o==="piscina"&&c==="watch")&&!((o==="encontro"||o==="casamento"||o==="coquetel")&&(c==="cap"||c==="glass"))&&!(o==="trabalho"&&c==="cap"));
       const more=extra.map(c=>{let l=of(c);if(c==="shoe"){const good=l.filter(s=>match(s.color,a[a.length-1].color)>0);if(w==="t"&&good.length)l=good}return l.length&&at(l)}).filter(Boolean);
       if(w==="t"&&!more.some(i=>i.cat==="shoe"))continue;
-      if(o==="paddock"&&!paddockOk(a.concat(more).map(i=>i.id)))continue;
       seen.set(key,{key,oc:o,fits:[o],who:w,ids:a.concat(more).map(i=>i.id)});
     }
   }
@@ -150,12 +149,12 @@ let target=null,asking=null;
 const check=(k,text)=>el("label",{class:"pk"+(mine[k]?" done":"")},el("input",{type:"checkbox",checked:!!mine[k],onchange:e=>save(k,e.target.checked?{ok:1}:null)}),text);
 const views={
 trip(){
-  title("Viagens","Caldas Novas · Rio Quente, 05 a 09/12");
-  $.append(el("div",{class:"note"},"Estes são os looks que indico. Previsão vista em 04/12: calor de 20 a 30 °C, com chuva em alguns dias."));
+  title("Viagens","São Paulo · Experiência Stock Car, 11 a 14/12");
+  $.append(el("div",{class:"note"},"Mala de mão de até 10 kg: 5 camisetas e polos, 3 calças e 2 pares de sapato (vá com o tênis preto no pé). Chuva nos dois dias de autódromo, então capa leve na mochila. A previsão do guia é de longo prazo; confira perto da viagem."));
   const m=new Map(items().map(i=>[i.id,i])),need=new Set();
   if(docs("trip-").length)$.append(el("div",{class:"row"},el("button",{onclick:()=>docs("trip-").forEach(([k])=>save(k,null))},"Voltar à minha indicação")));
-  for(const[day,label]of DAYS){
-    $.append(el("h3",{class:"day"},label));
+  for(const[day,label,wx,ag]of DAYS){
+    $.append(el("h3",{class:"day"},label),el("p",{class:"wx"},wx),el("p",{class:"ag"},ag));
     for(const[sl,sn]of Object.entries(SLOT)){
       const k="trip-"+day+"-"+sl,own=mine[k],d=own?(own.off?null:own):REC[day+"-"+sl],a=d?d.ids.map(id=>m.get(id)).filter(Boolean):[];
       a.forEach(i=>need.add(i.id));
@@ -207,8 +206,7 @@ home(){
     if(a.length)$.append(el("h2",{},"Peças que já combinam com a ocasião"),el("div",{class:"g g3"},...a.map(i=>tile(i))));
     $.append(back);return;
   }
-  if(person==="t"&&oc==="paddock"&&look&&look.key==="paddock-slipon")$.append(el("p",{class:"note"},"Look principal, com slip-on bege. Se o dia estiver firme, é o mais elegante. Passe impermeabilizante antes de sair."));
-  if(person==="t"&&oc==="paddock"&&look&&look.key==="paddock-reserva")$.append(el("p",{class:"note"},"Com o tênis preto Reserva: o mais prático para o dia inteiro e para chuva. Leve o slip-on só se o tempo estiver firme."));
+  if(person==="t"&&look&&NOTES[look.key])$.append(el("p",{class:"note"},NOTES[look.key]));
   if(person==="t"&&oc==="casamento")$.append(el("p",{class:"note"},"Ainda não há camisa social, blazer ou sapato social cadastrados. Isto é um esporte fino simples; confira o traje do convite."));
     if(!look){$.append(el("p",{class:"card"},oc==="treino"?"Falta uma blusa de treino para montar o look completo.":"Ainda faltam peças para esta ocasião."));
     if(oc==="treino")$.append(lookCard(items().filter(i=>i.oc.includes("treino")&&i.cat!=="cap").map(i=>i.id),"treino"));

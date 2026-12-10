@@ -133,3 +133,4 @@ input[type=text],input[type=file],select{width:100%;padding:13px;border:1px soli
 .chk{padding:9px 14px;border-radius:var(--r-pill);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;margin:8px 8px 0 0}
 .chk input{display:none}.chk:has(input:checked){background:var(--accent);color:var(--on-accent);box-shadow:none}
 input[type=file]{padding:18px 13px;border-style:dashed}
+.wx{font-weight:500;color:var(--ink-2);margin:2px 0 0;font-size:14px}.ag{font-size:13px;margin:2px 0 4px}

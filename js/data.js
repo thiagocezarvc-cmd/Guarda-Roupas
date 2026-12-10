@@ -1,5 +1,5 @@
 // Catálogo, constantes e dados fixos (roupas, ocasiões, cores, viagem)
-const OC={casual:"Saída casual",encontro:"Encontro",trabalho:"Trabalho",casamento:"Casamento",paddock:"Paddock",passeio:"Passeio e viagem",piscina:"Praia e piscina",treino:"Treino"};
+const OC={casual:"Saída casual",encontro:"Encontro",trabalho:"Trabalho",casamento:"Casamento",paddock:"Paddock",coquetel:"Coquetel",passeio:"Passeio e viagem",piscina:"Praia e piscina",treino:"Treino"};
 const CAT={top:"Blusas",bottom:"Calças e shorts",shoe:"Calçados",watch:"Relógios",cap:"Bonés",glass:"Óculos",sock:"Meias"};
 const COL={marinho:["Azul-marinho","#1f2946"],preto:["Preto","#161616"],branco:["Branco","#fafafa"],bege:["Bege","#d6c4a5"],cinza:["Cinza","#8b8b8b"],terracota:["Terracota","#ab552d"],marrom:["Marrom","#5a3a28"],rosa:["Rosa bebê","#f3c4d3"],azulbebe:["Azul bebê","#9bb5dd"],verde:["Verde","#2f6a45"],bordo:["Bordô","#6e2433"],militar:["Verde militar","#3d4a28"],jeans:["Jeans claro","#a9bdcf"],amarelo:["Amarelo","#f2d675"],royal:["Azul royal","#2a2f9e"],menta:["Verde menta","#b5d3bd"]};
 const PAIR={marinho:["branco","bege","preto","cinza","rosa","azulbebe","terracota"],preto:["branco","bege","cinza","marinho","terracota"],branco:["marinho","preto","bege","cinza","terracota","marrom","rosa","azulbebe"],bege:["marinho","preto","branco","marrom","terracota"],cinza:["branco","preto","marinho","terracota","rosa"],terracota:["bege","marinho","cinza","branco","preto"],marrom:["bege","branco"],rosa:["marinho","branco","cinza"],azulbebe:["marinho","branco","bege"],verde:["branco","preto","bege"],bordo:["bege","branco","preto","cinza","marinho"],militar:["bege","branco","preto","marrom"],jeans:["preto","branco","marinho","militar","bordo","cinza","bege"],amarelo:["branco","jeans","marinho","preto","marrom","bege"],royal:["branco","preto","bege","jeans"],menta:["branco","bege","marrom","jeans","preto"]};
@@ -69,27 +69,50 @@ const HER=[["l_halter","Regata branca gola alta","branco"],["l_amarrar","Blusa b
 ["l_cfino","acc","Cinto fino marrom","marrom","casual encontro passeio"]
 ].map(([id,cat,name,color,o])=>B(id,cat,name,color,o)));
 const CATL={top:"Blusas",bottom:"Calças, shorts e saias",dress:"Vestidos",swim:"Biquínis",shoe:"Calçados",bag:"Bolsas",acc:"Acessórios"};
-const LOOK={casual:["Casual","Leve, sem esforço"],encontro:["Encontro","Para uma noite especial"],trabalho:["Trabalho","Alinhado e discreto"],casamento:["Festa","Esporte fino"],paddock:["Paddock","Smart casual de autódromo"],passeio:["Passeio","Conforto para o dia todo"],piscina:["Praia","Sol, água e descanso"],treino:["Treino","Movimento"]};
+const LOOK={casual:["Casual","Leve, sem esforço"],encontro:["Encontro","Para uma noite especial"],trabalho:["Trabalho","Alinhado e discreto"],casamento:["Festa","Esporte fino"],paddock:["Paddock","Autódromo e boxes, com chuva"],coquetel:["Coquetel","Casual e confortável, à noite"],passeio:["Passeio","Conforto para o dia todo"],piscina:["Praia","Sol, água e descanso"],treino:["Treino","Movimento"]};
 const PART={swim:"Biquíni",dress:"Vestido",bag:"Bolsa",acc:"Acessório",top:"Blusa",bottom:"Parte de baixo",shoe:"Calçado",watch:"Relógio",cap:"Boné",glass:"Óculos",sock:"Meias"};
-const DAYS=[["0512","Sáb 05/12"],["0612","Dom 06/12"],["0712","Seg 07/12"],["0812","Ter 08/12"],["0912","Qua 09/12"]];
+const DAYS=[
+ ["1112","Sex 11/12","Nublado · 19 a 28 °C","Voo e traslado · check-in 15h · saída 19h20 · coquetel 20h às 0h"],
+ ["1212","Sáb 12/12","Pancadas e trovoadas · 19 a 27 °C","Saída 7h15 · treino 8h15 · boxes 10h15 · sprint 12h40 · endurance 15h · volta 18h50"],
+ ["1312","Dom 13/12","Chuva · 18 a 27 °C","Saída 7h30 · boxes 9h15 · DJ 10h45 · corrida 12h15 · volta 16h50"],
+ ["1412","Seg 14/12","Períodos de chuva · 18 a 25 °C","Café no hotel · traslado para o aeroporto"]];
 const SLOT={d:"Dia",n:"Noite"};
-const EXTRA=["Roupa íntima","Roupa de dormir","Protetor solar","Escova e itens de higiene","Remédios de uso pessoal","Carregador","Documentos","Guarda-chuva","Repelente"];
+const EXTRA=["Documento com foto (RG ou CNH)","Bilhete e dados do embarque","Capa de chuva leve","Protetor solar","Carregador do celular","Carregador portátil (power bank)","Tampão de ouvido","Cartões (evite dinheiro)","Medicamentos de uso pessoal","Higiene pessoal (cabe na mão)","Roupa íntima e de dormir"];
 const L=(oc,ids)=>({oc,ids:ids.split(" ")});
 const REC={
-"0512-d":L("passeio","t_off p_beige sh_white w_seiko cap_beige gl_moscot"),"0512-n":L("casual","t_navy3 b_linen sh_beige w_seiko"),
-"0612-d":L("piscina","r_white s_pink flip cap_beige gl_moscot"),"0612-n":L("casual","t_polo p_jeans sh_white w_seiko"),
-"0712-d":L("piscina","r_black s_beige flip cap_navy gl_moscot"),"0712-n":L("casual","t_olive b_linen sh_beige w_seiko"),
-"0812-d":L("piscina","r_white s_navy flip cap_navy gl_moscot"),"0812-n":L("casual","t_henley b_grey sh_black w_green"),
-"0912-d":L("passeio","item-1796432230520 p_beige sh_white w_seiko cap_navy gl_moscot")};
+"1112-d":L("passeio","t_navy3 p_navy sh_black w_seiko cap_navy gl_moscot"),"1112-n":L("coquetel","t_henley p_jeans sh_beige w_brown"),
+"1212-d":L("paddock","t_polo p_navy sh_black w_seiko cap_navy gl_moscot"),"1212-n":L("casual","t_off p_jeans sh_beige w_brown"),
+"1312-d":L("paddock","t_olive p_black sh_black w_green cap_navy gl_moscot"),"1312-n":L("casual","t_navy3 p_jeans sh_beige w_brown"),
+"1412-d":L("passeio","t_polo p_jeans sh_black w_seiko cap_navy gl_moscot")};
 // pieces he takes regardless of the day looks
-const TAKE="w_green w_seiko w_brown w_square t_henley df_white df_brown s_grey sh_run socks cap_beige cap_navy gl_wood gl_grey gl_moscot sh_black sh_white sh_beige t_black item-1796432230520".split(" ");
+const TAKE="t_polo t_henley t_olive t_navy3 t_off p_navy p_black p_jeans sh_black sh_beige w_seiko w_brown w_green cap_navy gl_moscot".split(" ");
 
-// ---- Paddock (Stock Car, Interlagos 13/12): peças liberadas + looks fixos ----
-"t_polo t_henley t_navy3 t_off p_navy p_beige p_jeans p_black sh_beige sh_black w_brown w_seiko w_green cap_navy cap_beige gl_moscot gl_grey".split(" ")
-  .forEach(id=>{const i=BASE.find(x=>x.id===id);if(i&&!i.oc.includes("paddock"))i.oc.push("paddock")});
-const PADDOCK_LOOKS=[
-  {key:"paddock-slipon",oc:"paddock",ids:"t_polo p_navy sh_beige w_brown cap_navy gl_moscot".split(" ")},
-  {key:"paddock-reserva",oc:"paddock",ids:"t_polo p_beige sh_black w_seiko cap_beige gl_moscot".split(" ")}
-];
-// evita calça bege com slip-on bege (tudo da mesma cor)
-const paddockOk=ids=>!(ids.includes("p_beige")&&ids.includes("sh_beige"));
+// ---- Experiência Stock Car (SP, 11 a 14/12): peças liberadas + looks fixos ----
+const TAG={
+  // autódromo com chuva: nada de camurça, bege claro ou jeans
+  paddock:"t_polo t_henley t_navy3 t_olive p_navy p_black sh_black w_seiko w_brown w_green cap_navy gl_moscot gl_grey",
+  // coquetel casual à noite (Sky Terrace Hall)
+  coquetel:"t_polo t_henley t_navy3 t_off p_navy p_black p_jeans sh_beige sh_black w_brown w_seiko w_green"
+};
+for(const[o,ids]of Object.entries(TAG))ids.split(" ").forEach(id=>{const i=BASE.find(x=>x.id===id);if(i&&!i.oc.includes(o))i.oc.push(o)});
+const CURATED={
+  paddock:[
+    {key:"paddock-sab",ids:"t_polo p_navy sh_black w_seiko cap_navy gl_moscot"},
+    {key:"paddock-dom",ids:"t_olive p_black sh_black w_green cap_navy gl_moscot"},
+    {key:"paddock-henley",ids:"t_henley p_navy sh_black w_brown cap_navy gl_moscot"}
+  ],
+  coquetel:[
+    {key:"coquetel-henley",ids:"t_henley p_jeans sh_beige w_brown"},
+    {key:"coquetel-polo",ids:"t_polo p_navy sh_beige w_brown"},
+    {key:"coquetel-marinho",ids:"t_navy3 p_black sh_black w_seiko"}
+  ]
+};
+for(const[o,a]of Object.entries(CURATED))a.forEach(l=>l.oc=o);
+const NOTES={
+  "paddock-sab":"Sábado: previsão de pancadas e trovoadas (19 a 27 °C). Tênis preto Reserva aguenta chão molhado. Leve a capa de chuva leve na mochila.",
+  "paddock-dom":"Domingo: chuva o dia todo (18 a 27 °C), com visita aos boxes de manhã. Calça preta disfarça respingos e seca rápido.",
+  "paddock-henley":"Opção com gola padre: mais arrumada para o camarote e a visita aos boxes. Mesmo tênis preto e calça marinho.",
+  "coquetel-henley":"Coquetel de 11/12 (20h à 0h, Sky Terrace Hall). O guia pede casual e confortável: gola padre, jeans clara e slip-on bege.",
+  "coquetel-polo":"Opção mais esportiva: polo preta, calça marinho e slip-on bege. À noite e em ambiente fechado o slip-on é seguro.",
+  "coquetel-marinho":"Plano B se chover na saída do hotel: tênis preto no lugar do slip-on."
+};
