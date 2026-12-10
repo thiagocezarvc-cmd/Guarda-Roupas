@@ -170,3 +170,10 @@ input[type=file]{padding:18px 13px;border-style:dashed}
 .mixt em{font-style:normal;font-size:11px;font-weight:600;padding:0 2px;color:var(--mute)}
 .mixt.hi em{color:#2f6a45}.mixt.lo{opacity:.55}.mixt.lo em{color:#9a8a6a}
 .mixt.sel .pic{outline-color:var(--accent)}.mixt.sel em{color:var(--accent)}
+
+/* seletor de cor ao cadastrar peça */
+.cpick{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.cpick button{width:38px;height:38px;padding:0;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;justify-content:center}
+.cpick button i{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);display:block}
+.cpick button.on{box-shadow:0 0 0 2px var(--accent)}
+.cname{font-weight:600}

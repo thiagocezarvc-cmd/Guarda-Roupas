@@ -68,3 +68,27 @@ function cutout(src,tol=30){
   const crop=document.createElement("canvas");crop.width=cw;crop.height=ch;crop.getContext("2d").drawImage(out,cx,cy,cw,ch,0,0,cw,ch);
   return{canvas:crop,ok:true,why:""};
 }
+
+
+// ---- cor dominante da peça ----
+function _lab(r,g,b){const f=v=>{v/=255;return v>.04045?Math.pow((v+.055)/1.055,2.4):v/12.92},R=f(r),G=f(g),B=f(b);
+  const x=(R*.4124+G*.3576+B*.1805)/.95047,y=R*.2126+G*.7152+B*.0722,z=(B*.9505+G*.1192+R*.0193)/1.08883,h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+  return[116*h(y)-16,500*(h(x)-h(y)),200*(h(y)-h(z))]}
+function detectColor(cv,palette){
+  const w=cv.width,h=cv.height,d=cv.getContext("2d").getImageData(0,0,w,h).data,px=[];
+  let x0=w,x1=0,y0=h,y1=0,any=false;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>200){any=true;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(!any){x0=0;y0=0;x1=w-1;y1=h-1}
+  // miolo da peça: 30% centrais da caixa, para fugir de gola, punho e bordas
+  const cx=(x0+x1)/2,cy=(y0+y1)/2,rx=(x1-x0)*.18,ry=(y1-y0)*.18;
+  for(let y=Math.max(0,cy-ry|0);y<=Math.min(h-1,cy+ry);y+=2)for(let x=Math.max(0,cx-rx|0);x<=Math.min(w-1,cx+rx);x+=2){const i=(y*w+x)*4;if(d[i+3]>200)px.push([d[i],d[i+1],d[i+2]])}
+  if(px.length<20)return null;
+  // com sombra ou flash a peça "desbota" para cinza: fica só com os pixels de cor mais viva da região
+  if(px.length>60){const ch=p=>{const l=_lab(p[0],p[1],p[2]);return Math.hypot(l[1],l[2])};px.sort((m,n)=>ch(n)-ch(m));px.length=Math.ceil(px.length*.5)}
+  const med=k=>{const a=px.map(p=>p[k]).sort((m,n)=>m-n);return a[a.length>>1]},m=[med(0),med(1),med(2)],L=_lab(m[0],m[1],m[2]),Lc=Math.hypot(L[1],L[2]),Lh=Math.atan2(L[2],L[1])*180/Math.PI;
+  let best=null,bd=1e9;
+  for(const[k,v]of Object.entries(palette)){if(k==="multi")continue;const hx=v[1],c=_lab(parseInt(hx.slice(1,3),16),parseInt(hx.slice(3,5),16),parseInt(hx.slice(5,7),16)),
+    cc=Math.hypot(c[1],c[2]),ch=Math.atan2(c[2],c[1])*180/Math.PI;let dh=Math.abs(Lh-ch);if(dh>180)dh=360-dh;
+    const dist=Math.hypot(L[0]-c[0],(L[1]-c[1])*1.2,(L[2]-c[2])*1.2)+dh*.35*Math.min(1,Math.min(Lc,cc)/30);
+    if(dist<bd){bd=dist;best=k}}
+  return best}

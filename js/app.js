@@ -396,7 +396,11 @@ function addForm(){
   title(who==="l"?"Peça da Letícia":"Nova peça","O app tira o fundo da foto sozinho");
   const file=el("input",{type:"file",accept:"image/*"}),name=el("input",{type:"text",maxlength:"40",placeholder:"Ex.: Dry fit cinza Nike"});
   const cat=el("select",{},...Object.entries(who==="l"?CATL:CAT).map(([k,n])=>el("option",{value:k},n)));
-  const cor=el("select",{},...Object.entries(COL).map(([k,v])=>el("option",{value:k},v[0])));
+  const cor={value:"preto"},chosen=el("b",{class:"cname"},COL.preto[0]),hint=el("p",{class:"cutmsg"}),pick=el("div",{class:"cpick"});
+  let manualColor=false;
+  const setCor=(k,manual)=>{cor.value=k;if(manual)manualColor=true;chosen.textContent=COL[k][0];pick.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k))};
+  for(const[k,v]of Object.entries(COL))pick.append(el("button",{type:"button","data-k":k,class:k==="preto"?"on":null,"aria-label":v[0],title:v[0],onclick:()=>{setCor(k,true);hint.textContent=""}},el("i",{style:"background:"+v[1]})));
+  const autoColor=()=>{if(manualColor)return;const c=mode==="cut"&&res&&res.ok?res.canvas:src,k=c&&detectColor(c,COL);if(k){setCor(k,false);hint.textContent="Cor detectada pela foto. Toque em outra se não estiver certo."}};
   const boxes=Object.entries(OC).map(([k,n])=>el("label",{class:"chk"},el("input",{type:"checkbox",value:k}),n));
   const msg=el("p",{role:"status"});
   // recorte automático
@@ -411,6 +415,7 @@ function addForm(){
     tolBox.hidden=mode!=="cut";prev.textContent="";
     const c=mode==="cut"&&res?res.canvas:src;if(c){const v=document.createElement("canvas");v.width=c.width;v.height=c.height;v.getContext("2d").drawImage(c,0,0);prev.append(v)}
     cm.textContent=mode==="cut"&&res&&!res.ok?res.why:"";
+    autoColor();
   }
   function run(){if(!src)return;res=cutout(src,+tolIn.value);if(!res.ok&&mode==="cut"&&tolIn.dataset.auto==="1"){}paint()}
   tolIn.oninput=()=>{clearTimeout(tmr);tmr=setTimeout(run,60)};
@@ -430,7 +435,7 @@ function addForm(){
       await col.doc(k).set(d);mine[k]=d;piece=null;$.textContent="";render();
     }catch(e){ok.disabled=false;msg.textContent="Não consegui salvar essa foto. Tente outra ou tente de novo."}
   }},"Salvar peça");
-  $.append(el("label",{},"Foto",file),prev,seg,tolBox,cm,el("label",{},"Nome",name),el("label",{},"Tipo",cat),el("label",{},"Cor",cor),el("label",{},"Ocasiões"),...boxes,msg,el("div",{class:"row"},el("button",{onclick:()=>{piece=null;$.textContent="";render()}},"Cancelar"),ok));
+  $.append(el("label",{},"Foto",file),prev,seg,tolBox,cm,el("label",{},"Nome",name),el("label",{},"Tipo",cat),el("label",{},"Cor: ",chosen),pick,hint,el("label",{},"Ocasiões"),...boxes,msg,el("div",{class:"row"},el("button",{onclick:()=>{piece=null;$.textContent="";render()}},"Cancelar"),ok));
 }
 const ICON={mix:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M16.5 13v7M13 16.5h7"/></svg>',home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',trip:'<svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 13h16"/></svg>',closet:'<svg viewBox="0 0 24 24"><path d="M12 8V7a2 2 0 1 0-2-2M12 8l8.2 5.6a1 1 0 0 1-.6 1.8H4.4a1 1 0 0 1-.6-1.8L12 8z"/><path d="M4 19h16"/></svg>',colors:'<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></svg>',favs:'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'};
 let lastSig="";
