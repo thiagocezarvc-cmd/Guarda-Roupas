@@ -150,7 +150,7 @@ const check=(k,text)=>el("label",{class:"pk"+(mine[k]?" done":"")},el("input",{t
 const views={
 trip(){
   title("Viagens","São Paulo · Experiência Stock Car, 11 a 14/12");
-  $.append(el("div",{class:"note"},"Mala de mão de até 10 kg: 5 camisetas e polos, 3 calças e 2 pares de sapato (vá com o tênis preto no pé). Chuva nos dois dias de autódromo, então capa leve na mochila. A previsão do guia é de longo prazo; confira perto da viagem."));
+  $.append(el("div",{class:"note"},"Mala de mão de até 10 kg: 5 camisetas e polos, 1 suéter, 3 calças e 2 pares de sapato (vá com o tênis preto no pé). Chuva nos dois dias de autódromo, então capa leve na mochila. A previsão do guia é de longo prazo; confira perto da viagem."));
   const m=new Map(items().map(i=>[i.id,i])),need=new Set();
   if(docs("trip-").length)$.append(el("div",{class:"row"},el("button",{onclick:()=>docs("trip-").forEach(([k])=>save(k,null))},"Voltar à minha indicação")));
   for(const[day,label,wx,ag]of DAYS){
