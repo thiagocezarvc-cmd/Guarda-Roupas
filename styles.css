@@ -134,3 +134,7 @@ input[type=text],input[type=file],select{width:100%;padding:13px;border:1px soli
 .chk input{display:none}.chk:has(input:checked){background:var(--accent);color:var(--on-accent);box-shadow:none}
 input[type=file]{padding:18px 13px;border-style:dashed}
 .wx{font-weight:500;color:var(--ink-2);margin:2px 0 0;font-size:14px}.ag{font-size:13px;margin:2px 0 4px}
+.cutprev{margin-top:var(--sp-3);border-radius:var(--r-md);padding:var(--sp-3);display:flex;justify-content:center;background:repeating-conic-gradient(#e6e0d4 0 25%,#f4efe7 0 50%) 50%/18px 18px}
+.cutprev canvas{max-width:100%;max-height:340px;object-fit:contain}
+.tol{display:flex;align-items:center;gap:var(--sp-3);font-weight:400;color:var(--mute);font-size:13px}.tol input{flex:1;accent-color:var(--accent)}
+.cutmsg{font-size:13px;color:var(--ink-2)}[hidden]{display:none!important}

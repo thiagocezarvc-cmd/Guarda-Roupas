@@ -283,22 +283,44 @@ async function shrink(file){
   return new Promise(r=>alpha?c.toBlob(r,"image/png"):c.toBlob(r,"image/jpeg",.85));
 }
 function addForm(){
-  title(who==="l"?"Peça da Letícia":"Nova peça","A foto entra como está, sem recorte do fundo");
+  title(who==="l"?"Peça da Letícia":"Nova peça","O app tira o fundo da foto sozinho");
   const file=el("input",{type:"file",accept:"image/*"}),name=el("input",{type:"text",maxlength:"40",placeholder:"Ex.: Dry fit cinza Nike"});
   const cat=el("select",{},...Object.entries(who==="l"?CATL:CAT).map(([k,n])=>el("option",{value:k},n)));
   const cor=el("select",{},...Object.entries(COL).map(([k,v])=>el("option",{value:k},v[0])));
   const boxes=Object.entries(OC).map(([k,n])=>el("label",{class:"chk"},el("input",{type:"checkbox",value:k}),n));
   const msg=el("p",{role:"status"});
+  // recorte automático
+  let src=null,res=null,mode="cut";
+  const prev=el("div",{class:"cutprev",hidden:true}),cm=el("p",{class:"cutmsg"}),
+    tolIn=el("input",{type:"range",min:"10",max:"80",value:"30",step:"1","aria-label":"Sensibilidade do recorte"}),
+    tolBox=el("label",{class:"tol",hidden:true},"Sensibilidade",tolIn),
+    seg=el("div",{class:"seg",hidden:true},...[["cut","Sem fundo"],["orig","Original"]].map(([k,n])=>el("button",{type:"button",class:k==="cut"?"on":null,onclick:()=>{mode=k;paint()}},n)));
+  let tmr=null;
+  function paint(){
+    seg.querySelectorAll("button").forEach((b,i)=>b.classList.toggle("on",(i===0)===(mode==="cut")));
+    tolBox.hidden=mode!=="cut";prev.textContent="";
+    const c=mode==="cut"&&res?res.canvas:src;if(c){const v=document.createElement("canvas");v.width=c.width;v.height=c.height;v.getContext("2d").drawImage(c,0,0);prev.append(v)}
+    cm.textContent=mode==="cut"&&res&&!res.ok?res.why:"";
+  }
+  function run(){if(!src)return;res=cutout(src,+tolIn.value);if(!res.ok&&mode==="cut"&&tolIn.dataset.auto==="1"){}paint()}
+  tolIn.oninput=()=>{clearTimeout(tmr);tmr=setTimeout(run,60)};
+  file.onchange=async()=>{
+    const f=file.files[0];if(!f)return;cm.textContent="Tirando o fundo…";
+    try{src=await loadCanvas(f);prev.hidden=seg.hidden=false;mode="cut";run()}
+    catch(e){src=null;cm.textContent="Não consegui abrir essa foto."}
+  };
   const ok=el("button",{class:"main",onclick:async()=>{
     const f=file.files[0],o=boxes.map(b=>b.firstChild).filter(x=>x.checked).map(x=>x.value);
     if(!f||!name.value.trim()||!o.length){msg.textContent="Escolha a foto, dê um nome e marque ao menos uma ocasião.";return}
     if(!assets||!col){msg.textContent="Armazenamento indisponível neste navegador.";return}
     ok.disabled=true;msg.textContent="Salvando…";
-    try{const a=await assets.upload(await shrink(f)),k="item-"+Date.now(),d={cat:cat.value,name:name.value.trim(),color:cor.value,oc:o,asset:a.id,who};
+    try{
+      const blob=mode==="cut"&&res&&res.ok?await new Promise(r=>res.canvas.toBlob(r,"image/png")):await shrink(f);
+      const a=await assets.upload(blob),k="item-"+Date.now(),d={cat:cat.value,name:name.value.trim(),color:cor.value,oc:o,asset:a.id,who};
       await col.doc(k).set(d);mine[k]=d;piece=null;$.textContent="";render();
     }catch(e){ok.disabled=false;msg.textContent="Não consegui salvar essa foto. Tente outra ou tente de novo."}
   }},"Salvar peça");
-  $.append(el("label",{},"Foto",file),el("label",{},"Nome",name),el("label",{},"Tipo",cat),el("label",{},"Cor",cor),el("label",{},"Ocasiões"),...boxes,msg,el("div",{class:"row"},el("button",{onclick:()=>{piece=null;$.textContent="";render()}},"Cancelar"),ok));
+  $.append(el("label",{},"Foto",file),prev,seg,tolBox,cm,el("label",{},"Nome",name),el("label",{},"Tipo",cat),el("label",{},"Cor",cor),el("label",{},"Ocasiões"),...boxes,msg,el("div",{class:"row"},el("button",{onclick:()=>{piece=null;$.textContent="";render()}},"Cancelar"),ok));
 }
 const ICON={home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',trip:'<svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 13h16"/></svg>',closet:'<svg viewBox="0 0 24 24"><path d="M12 8V7a2 2 0 1 0-2-2M12 8l8.2 5.6a1 1 0 0 1-.6 1.8H4.4a1 1 0 0 1-.6-1.8L12 8z"/><path d="M4 19h16"/></svg>',colors:'<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></svg>',favs:'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'};
 let lastSig="";
