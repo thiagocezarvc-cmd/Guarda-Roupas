@@ -292,7 +292,7 @@ trip(){
     return;
   }
   if(!isStock)$.append(el("div",{class:"note"},"Escolha um look para o dia e para a noite de cada data. A lista de mala abaixo é montada com as peças desses looks."));
-  if(isStock)$.append(el("div",{class:"note"},"Mala de mão de até 10 kg: 5 camisetas e polos, 1 suéter, 3 calças e 2 pares de sapato (vá com o tênis preto no pé). Chuva nos dois dias de autódromo, então capa leve na mochila. A previsão do guia é de longo prazo; confira perto da viagem."));
+  if(isStock)$.append(el("div",{class:"note"},"Mala de mão de até 10 kg: 7 camisetas e polos (uma diferente por dia), 1 suéter, 3 calças e 2 pares de sapato (vá com o tênis preto no pé). Chuva nos dois dias de autódromo, então capa leve na mochila. A previsão do guia é de longo prazo; confira perto da viagem."));
   const m=new Map(items().map(i=>[i.id,i])),need=new Set();
   const days=isStock?DAYS:customDays(cur);
   if(isStock&&docs("trip-").length)$.append(el("div",{class:"row"},el("button",{onclick:()=>docs("trip-").forEach(([k])=>save(k,null))},"Voltar à minha indicação")));

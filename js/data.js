@@ -82,10 +82,10 @@ const L=(oc,ids)=>({oc,ids:ids.split(" ")});
 const REC={
 "1112-d":L("passeio","t_navy3 p_navy sh_black w_seiko cap_navy gl_moscot"),"1112-n":L("coquetel","t_henley p_jeans sh_beige w_brown"),
 "1212-d":L("paddock","t_polo p_navy sh_black w_seiko cap_navy gl_moscot"),"1212-n":L("casual","t_off p_jeans sh_beige w_brown"),
-"1312-d":L("paddock","t_olive p_black sh_black w_green cap_navy gl_moscot"),"1312-n":L("casual","t_navy3 p_jeans sh_beige w_brown"),
-"1412-d":L("passeio","t_polo p_jeans sh_black w_seiko cap_navy gl_moscot")};
+"1312-d":L("paddock","t_olive p_black sh_black w_green cap_navy gl_moscot"),"1312-n":L("casual","t_wine p_jeans sh_beige w_brown"),
+"1412-d":L("passeio","t_navy p_jeans sh_black w_seiko cap_navy gl_moscot")};
 // pieces he takes regardless of the day looks
-const TAKE="sweater t_polo t_henley t_olive t_navy3 t_off p_navy p_black p_jeans sh_black sh_beige w_seiko w_brown w_green cap_navy gl_moscot".split(" ");
+const TAKE="sweater t_polo t_henley t_olive t_navy3 t_off t_wine t_navy p_navy p_black p_jeans sh_black sh_beige w_seiko w_brown w_green cap_navy gl_moscot".split(" ");
 
 // ---- Experiência Stock Car (SP, 11 a 14/12): peças liberadas + looks fixos ----
 const TAG={
