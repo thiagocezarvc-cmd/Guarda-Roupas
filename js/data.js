@@ -77,7 +77,7 @@ const DAYS=[
  ["1312","Dom 13/12","Chuva · 18 a 27 °C","Saída 7h30 · boxes 9h15 · DJ 10h45 · corrida 12h15 · volta 16h50"],
  ["1412","Seg 14/12","Períodos de chuva · 18 a 25 °C","Café no hotel · traslado para o aeroporto"]];
 const SLOT={d:"Dia",n:"Noite"};
-const EXTRA=["Documento com foto (RG ou CNH)","Bilhete e dados do embarque","Capa de chuva leve","Protetor solar","Carregador do celular","Carregador portátil (power bank)","Tampão de ouvido","Cartões (evite dinheiro)","Medicamentos de uso pessoal","Higiene pessoal (cabe na mão)","Roupa íntima (4)","Meias cano baixo (4 pares)","Roupa de dormir"];
+const EXTRA=["Documento com foto (RG ou CNH)","Bilhete e dados do embarque","Comprovante e dados da hospedagem","Apólice e contatos do seguro-viagem","Capa de chuva leve","Protetor solar","Carregador do celular","Carregador portátil (power bank)","Tampão de ouvido","Cartões (evite dinheiro)","Medicamentos de uso pessoal","Higiene pessoal (cabe na mão)","Roupa íntima (4)","Meias cano baixo (4 pares)","Roupa de dormir"];
 const L=(oc,ids)=>({oc,ids:ids.split(" ")});
 const REC={
 "1112-d":L("passeio","t_navy3 p_navy sh_black w_seiko cap_navy gl_moscot"),"1112-n":L("coquetel","t_henley p_jeans sh_beige w_brown"),
