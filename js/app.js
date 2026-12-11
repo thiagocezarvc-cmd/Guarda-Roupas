@@ -188,7 +188,9 @@ const myTrips=()=>docs("mytrip-").map(([k,d])=>({...d,id:k.slice(7)}));
 const check=(k,text)=>el("label",{class:"pk"+(mine[k]?" done":"")},el("input",{type:"checkbox",checked:!!mine[k],onchange:e=>save(k,e.target.checked?{ok:1}:null)}),text);
 let mix={},mixWho="t";
 const MIXCATS={t:["top","bottom","shoe","watch","cap","glass"],l:["top","bottom","dress","swim","shoe","bag","acc"]};
-const mixPool=()=>mixWho==="l"?hers():items();
+const bagSet=()=>new Set(docs("bag-").map(([k])=>k.slice(4)));
+let bagOnly=true,bagOpen=false,bagOc=null;
+const mixPool=()=>{const a=mixWho==="l"?hers():items(),b=bagSet();return bagOnly&&b.size&&mixWho==="t"?a.filter(i=>b.has(i.id)):a};
 const mixSel=()=>{const m=new Map(mixPool().map(i=>[i.id,i]));return Object.values(mix).map(id=>m.get(id)).filter(Boolean)};
 const BODY=["top","bottom","dress","swim"];
 function mixScore(i,sel){
@@ -244,11 +246,49 @@ function mixComplete(){
     a.sort((x,y)=>(mixScore(y,sel)??0)-(mixScore(x,sel)??0));mix[c]=a[0].id;
   }
 }
+function bagCombos(o){
+  const pool=items().filter(i=>bagSet().has(i.id)),of=c=>pool.filter(i=>i.cat===c&&i.oc.includes(o)&&!(i.cold&&false));
+  const out=[];
+  for(const t of of("top"))for(const b of of("bottom"))for(const sh of of("shoe")){
+    const sel=[t,b,sh],v=mixCheck(sel);if(v.lvl==="bad")continue;
+    const w=of("watch").map(x=>({x,sc:mixScore(x,sel)??0})).sort((p,q)=>q.sc-p.sc)[0];
+    const parts=w?sel.concat(w.x):sel,sc=(mixScore(t,[b,sh])+mixScore(b,[t,sh])+mixScore(sh,[t,b]))/3-(v.lvl==="warn"?0.4:0);
+    out.push({parts,sc,t:t.id});
+  }
+  out.sort((p,q)=>q.sc-p.sc);const used={},res=[];
+  for(const c of out){if((used[c.t]=(used[c.t]||0)+1)>2)continue;res.push(c);if(res.length>=6)break}
+  return res;
+}
+function bagPanel(){
+  const b=bagSet(),box=el("div",{class:"card"},el("b",{},"Minha mala"),el("p",{},b.size?b.size+" peça"+(b.size>1?"s":"")+" marcada"+(b.size>1?"s":"")+". A aba Montar usa só elas.":"Marque as peças que você levou. A aba Montar passa a sugerir combinações só com elas."));
+  box.append(el("div",{class:"row"},el("button",{onclick:()=>{bagOpen=!bagOpen;render()}},bagOpen?"Fechar":b.size?"Editar mala":"Escolher o que levei"),b.size?el("button",{class:"ghost",onclick:async()=>{for(const[k]of docs("bag-"))await save(k,null)}},"Limpar"):null));
+  if(bagOpen){
+    for(const c of ["top","bottom","shoe","watch","cap","glass","sock"]){
+      const a=items().filter(i=>i.cat===c);if(!a.length)continue;
+      box.append(el("h3",{class:"day"},CAT[c]),el("div",{class:"mixrow"},...a.map(i=>{const on=b.has(i.id);
+        return el("button",{class:"tile mixt"+(on?" sel":""),"aria-pressed":String(on),onclick:()=>save("bag-"+i.id,on?null:{ok:1})},el("div",{class:"pic"},el("img",{src:i.src,alt:i.name,loading:"lazy"})),el("span",{},i.name),on?el("em",{},"Na mala"):null)})));
+    }
+  }
+  return box;
+}
 const views={
 mix(){
   title("Montar look","Escolha o que quer usar e veja o que combina");
   $.append(el("div",{class:"seg"},...[["t","Thiago"],["l","Letícia"]].map(([k,n])=>el("button",{class:mixWho===k?"on":null,onclick:()=>{mixWho=k;mix={};render()}},n))));
-  const sel=mixSel(),cats=MIXCATS[mixWho];
+  const sel=mixSel(),cats=MIXCATS[mixWho],bs=bagSet();
+  if(mixWho==="t"&&bs.size){
+    $.append(el("label",{class:"switch"},el("input",{type:"checkbox",checked:bagOnly,onchange:e=>{bagOnly=e.target.checked;mix={};render()}}),"Só o que está na minha mala ("+bs.size+")"));
+    if(bagOnly){
+      const ocs=Object.keys(OC).filter(o=>bagCombos(o).length);
+      if(ocs.length){
+        if(!ocs.includes(bagOc))bagOc=ocs.includes("paddock")?"paddock":ocs[0];
+        $.append(el("h2",{},"Melhores combinações da mala"),el("div",{class:"chips wrap"},...ocs.map(o=>el("button",{class:bagOc===o?"on":null,onclick:()=>{bagOc=o;render()}},OC[o]))));
+        const mm=new Map(items().map(i=>[i.id,i]));
+        for(const c of bagCombos(bagOc))$.append(el("div",{class:"card"},el("div",{class:"strip light"},...c.parts.map(i=>el("div",{},el("img",{src:i.src,alt:i.name})))),el("p",{class:"names"},c.parts.map(i=>i.name).join(" · ")),
+          el("div",{class:"row"},el("button",{class:"mini",onclick:()=>{mix={};for(const i of c.parts)mix[i.cat]=i.id;render();scrollTo(0,0)}},"Abrir no Montar"))));
+      }else $.append(el("p",{class:"note"},"Com as peças marcadas na mala ainda não dá para fechar um look completo (blusa, calça e calçado). Marque mais peças em Viagens."));
+    }
+  }
   let tail=null;
   if(sel.length){
     const occs=sel.reduce((a,i)=>a.filter(o=>i.oc.includes(o)),Object.keys(OC)),o=occs[0]||sel[0].oc[0]||"casual",ids=sel.map(i=>i.id),fk="fav-"+o+"-"+ids.slice().sort().join("-");
@@ -291,6 +331,7 @@ trip(){
         el("button",{class:"ghost",onclick:()=>{newTrip=false;render()}},"Cancelar"))));
     return;
   }
+  $.append(bagPanel());
   if(!isStock)$.append(el("div",{class:"note"},"Escolha um look para o dia e para a noite de cada data. A lista de mala abaixo é montada com as peças desses looks."));
   if(isStock)$.append(el("div",{class:"note"},"Mala de mão de até 10 kg: 7 camisetas e polos (uma diferente por dia), 1 suéter, 3 calças e 2 pares de sapato (vá com o tênis preto no pé). Chuva nos dois dias de autódromo, então capa leve na mochila. A previsão do guia é de longo prazo; confira perto da viagem."));
   const m=new Map(items().map(i=>[i.id,i])),need=new Set();
