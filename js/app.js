@@ -202,7 +202,7 @@ function lookCard(ids,o,lk){
     lk&&el("p",{class:"names"},"Toque numa peça da lista para ver opções de troca."),
     open&&el("div",{class:"card"},el("b",{},"Trocar "+PART[swc].toLowerCase()+" por:"),el("div",{class:"thumbs"},...alts(swc).map(i=>el("button",{class:"tile","aria-label":i.name,style:"width:84px;padding:4px",onclick:()=>put(swc,i.id)},el("div",{class:"pic"},el("img",{src:i.src,alt:i.name})),el("span",{style:"font-size:10px"},i.name))))),
     photoBox(ids,o),
-    el("div",{class:"row"},el("button",{class:"mini ghost share",onclick:e=>shareLook(a,o,e.currentTarget)},"Compartilhar como imagem"),el("button",{class:"mini ghost share",onclick:()=>openFit(a)},"Provar em mim")));
+    el("button",{class:"mini ghost share",onclick:e=>shareLook(a,o,e.currentTarget)},"Compartilhar como imagem"));
 }
 const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
 async function shareLook(parts,o,btn){
