@@ -1,6 +1,39 @@
 const $=document.getElementById("v");
-let tab="home",oc=null,cold=false,look=null,color="marinho",piece=null,mine={},db=null,col=null,assets=null,status="Conectando para salvar…";
+let tab="home",oc=null,cold=false,rain=false,look=null,color="marinho",piece=null,mine={},db=null,col=null,assets=null,status="Conectando para salvar…";
 const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,x]of Object.entries(a)){if(n.startsWith("on"))e[n]=x;else if(x!=null&&x!==false)e.setAttribute(n,x===true?"":x)}e.append(...k.filter(x=>x!=null&&x!==false));return e};
+// ---- previsão do tempo (Open-Meteo, sem chave) ----
+const RAIN_AVOID=["sh_beige","sh_white","flip","p_beige","p_jeans","b_linen"];
+const WX={mem:{},busy:{},manual:{}};
+const wxCond=c=>c==null?"":c===0?"Céu limpo":c<=3?"Parcialmente nublado":c<=48?"Neblina":c<=57?"Garoa":c<=67?"Chuva":c<=77?"Neve":c<=82?"Pancadas de chuva":"Tempestade";
+const wxRainy=d=>!!d&&((d.p||0)>=50||[51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(d.c));
+const wxCold=d=>!!d&&(d.max<=21||d.min<=14);
+const wxDay=d=>d?d.min+"–"+d.max+" °C · "+wxCond(d.c)+(d.p!=null?" · chuva "+d.p+"%":""):"";
+const isoDay=(dt=new Date())=>dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");
+async function wxFetch(lat,lon){
+  const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=10");
+  if(!r.ok)throw new Error("http "+r.status);const j=await r.json(),o={};
+  j.daily.time.forEach((t,i)=>o[t]={max:Math.round(j.daily.temperature_2m_max[i]),min:Math.round(j.daily.temperature_2m_min[i]),p:j.daily.precipitation_probability_max[i],c:j.daily.weather_code[i]});
+  return o}
+async function wxGeo(name){
+  const r=await fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(name)+"&count=1&language=pt");
+  if(!r.ok)throw new Error("http "+r.status);const j=await r.json(),x=j.results&&j.results[0];
+  return x?{name:x.name+(x.admin1&&x.admin1!==x.name?" · "+x.admin1:""),lat:x.latitude,lon:x.longitude}:null}
+// busca (no máximo 1x por hora por lugar) e guarda para usar sem internet
+async function wxLoad(key,lat,lon,force){
+  const c=WX.mem[key]||(mine["wxc-"+key]&&(WX.mem[key]=mine["wxc-"+key]));
+  if(c&&!force&&Date.now()-c.t<36e5)return c;
+  if(WX.busy[key])return c;WX.busy[key]=1;
+  try{const d=await wxFetch(lat,lon),v={t:Date.now(),d};WX.mem[key]=v;mine["wxc-"+key]=v;if(col)col.doc("wxc-"+key).set(v).catch(()=>{});return v}
+  catch(e){return c}finally{WX.busy[key]=0}}
+function wxApplyHome(){
+  const v=WX.mem.home,d=v&&v.d[isoDay()];if(!d)return;
+  if(!WX.manual.cold)cold=wxCold(d);if(!WX.manual.rain)rain=wxRainy(d);todayL=null}
+async function wxRefreshHome(force){
+  const p=mine["wx-place"];if(!p)return;
+  const before=JSON.stringify([cold,rain,(WX.mem.home||{}).t]);
+  await wxLoad("home",p.lat,p.lon,force);wxApplyHome();
+  if(JSON.stringify([cold,rain,(WX.mem.home||{}).t])!==before&&tab==="home"&&!oc)render()}
+async function wxSetPlace(pl){await save("wx-place",pl);delete WX.mem.home;delete mine["wxc-home"];WX.manual={};await wxRefreshHome(true);render()}
 const docs=p=>Object.entries(mine).filter(([k])=>k.startsWith(p));
 const OFF=["t_rust"];
 const hidden=id=>{const d=mine["hide-"+id];return d?d.h!==0:OFF.includes(id)};
@@ -37,7 +70,7 @@ let x0=null,y0=0;
 addEventListener("touchstart",e=>{x0=e.target.closest(".look")?e.touches[0].clientX:null;y0=e.touches[0].clientY},{passive:true});
 addEventListener("touchend",e=>{if(x0==null||!(tab==="home"&&oc||tab==="closet"&&piece))return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1);x0=null},{passive:true});
 function build(must){
-  const pool=items().filter(i=>i.oc.includes(oc)&&(cold||!i.cold));
+  const pool=items().filter(i=>i.oc.includes(oc)&&(cold||!i.cold)&&!(rain&&RAIN_AVOID.includes(i.id)));
   const of=c=>must&&must.cat===c?[must]:pool.filter(i=>i.cat===c);
   const combos=[];
   for(const t of of("top"))for(const b of of("bottom")){const s=oc==="treino"?1:match(t.color,b.color);if(s>0.3)combos.push([t,b])}
@@ -64,7 +97,7 @@ async function save(k,data){
 let allWho="both",pf="all";
 const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
 function everyLook(w,keep){
-  const src=w==="t"?items().filter(i=>cold||!i.cold||i.id===keep):hers(),seen=new Map();
+  const src=w==="t"?items().filter(i=>(cold||!i.cold||i.id===keep)&&!(rain&&RAIN_AVOID.includes(i.id)&&i.id!==keep)):hers(),seen=new Map();
   for(const o of Object.keys(OC)){
     const of=c=>src.filter(i=>i.cat===c&&i.oc.includes(o));
     const base=of("dress").concat(of("swim")).map(d=>[d]);
@@ -182,7 +215,7 @@ async function shareLook(parts,o,btn){
 let target=null,asking=null,tripSel="stock",newTrip=false;
 const DOW=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 function customDays(t){const out=[],a=new Date(t.start+"T12:00"),b=new Date(t.end+"T12:00");
-  for(let d=new Date(a),n=0;d<=b&&n<31;d.setDate(d.getDate()+1),n++)out.push([t.id+"_"+n,DOW[d.getDay()]+" "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0"),"",""]);
+  for(let d=new Date(a),n=0;d<=b&&n<31;d.setDate(d.getDate()+1),n++)out.push([t.id+"_"+n,DOW[d.getDay()]+" "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0"),"","",isoDay(d)]);
   return out}
 const myTrips=()=>docs("mytrip-").map(([k,d])=>({...d,id:k.slice(7)}));
 const check=(k,text)=>el("label",{class:"pk"+(mine[k]?" done":"")},el("input",{type:"checkbox",checked:!!mine[k],onchange:e=>save(k,e.target.checked?{ok:1}:null)}),text);
@@ -297,6 +330,23 @@ function bagLooks(days,isStock,$){
   }
   if(!any)$.append(el("p",{class:"note"},"Com as peças marcadas ainda não dá para fechar um look completo (blusa, calça e calçado). Marque mais peças na mala."));
 }
+function wxCard(){
+  const p=mine["wx-place"],v=WX.mem.home,d=v&&v.d[isoDay()],msg=el("p",{class:"cutmsg"});
+  const box=el("div",{class:"card wxbox"},el("b",{},"Clima"));
+  if(p&&d){
+    box.append(el("p",{},p.name+" · hoje "+wxDay(d)),el("p",{class:"names"},"O look do dia já considera"+(cold?" frio":"")+(cold&&rain?" e":"")+(rain?" chuva":"")+(!cold&&!rain?" tempo firme":"")+". Você pode corrigir nos interruptores abaixo."));
+    box.append(el("div",{class:"row"},el("button",{class:"mini ghost",onclick:async e=>{e.target.textContent="Atualizando…";await wxRefreshHome(true);render()}},"Atualizar"),el("button",{class:"mini ghost",onclick:()=>save("wx-place",null).then(()=>{WX.mem={};render()})},"Trocar cidade")));
+  }else{
+    const inp=el("input",{type:"text",placeholder:"Sua cidade, ex.: Belo Horizonte",maxlength:40});
+    if(p&&!d)box.append(el("p",{},p.name+" · buscando a previsão…"));
+    else box.append(el("p",{},"Informe a cidade para o look do dia considerar frio e chuva."));
+    box.append(inp,el("div",{class:"row"},
+      el("button",{onclick:async()=>{if(!inp.value.trim())return;msg.textContent="Buscando…";try{const g=await wxGeo(inp.value.trim());if(!g){msg.textContent="Não achei essa cidade.";return}await wxSetPlace(g)}catch(e){msg.textContent="Sem internet ou serviço indisponível. Tente de novo."}}},"Buscar"),
+      el("button",{class:"ghost",onclick:()=>{if(!navigator.geolocation){msg.textContent="Este aparelho não oferece localização.";return}msg.textContent="Pedindo a localização…";
+        navigator.geolocation.getCurrentPosition(async pos=>{try{await wxSetPlace({name:"Minha localização",lat:+pos.coords.latitude.toFixed(2),lon:+pos.coords.longitude.toFixed(2)})}catch(e){msg.textContent="Não consegui buscar a previsão."}},()=>{msg.textContent="Sem permissão de localização. Digite a cidade."},{timeout:10000,maximumAge:36e5})}},"Usar minha localização")),msg);
+  }
+  return box;
+}
 const views={
 mix(){
   title("Montar look","Escolha o que quer usar e veja o que combina");
@@ -339,7 +389,8 @@ trip(){
       el("div",{class:"row"},el("button",{onclick:async()=>{
         if(!nm.value.trim()||!d1.value||!d2.value){msg.textContent="Preencha destino, ida e volta.";return}
         if(d2.value<d1.value){msg.textContent="A volta precisa ser depois da ida.";return}
-        const id="t"+Date.now().toString(36);await save("mytrip-"+id,{name:nm.value.trim(),start:d1.value,end:d2.value});tripSel=id;newTrip=false;render()}},"Criar viagem"),
+        const id="t"+Date.now().toString(36);await save("mytrip-"+id,{name:nm.value.trim(),start:d1.value,end:d2.value});tripSel=id;newTrip=false;render();
+          wxGeo(nm.value.trim()).then(g=>{if(g)save("mytrip-"+id,{name:nm.value.trim(),start:d1.value,end:d2.value,lat:g.lat,lon:g.lon,place:g.name})}).catch(()=>{})}},"Criar viagem"),
         el("button",{class:"ghost",onclick:()=>{newTrip=false;render()}},"Cancelar"))));
     return;
   }
@@ -349,7 +400,9 @@ trip(){
   const m=new Map(items().map(i=>[i.id,i])),need=new Set();
   const days=isStock?DAYS:customDays(cur);
   if(isStock&&docs("trip-").length)$.append(el("div",{class:"row"},el("button",{onclick:()=>docs("trip-").forEach(([k])=>save(k,null))},"Voltar à minha indicação")));
-  for(const[day,label,wx,ag]of days){
+  const tv=!isStock&&cur.lat!=null?WX.mem["t"+cur.id]||(mine["wxc-t"+cur.id]&&(WX.mem["t"+cur.id]=mine["wxc-t"+cur.id])):null;
+  if(!isStock&&cur.lat!=null&&(!tv||Date.now()-tv.t>36e5)&&!WX.busy["t"+cur.id])wxLoad("t"+cur.id,cur.lat,cur.lon).then(()=>render());
+  for(const[day,label,wx0,ag,iso]of days){const wx=wx0||(tv&&iso&&tv.d[iso]?wxDay(tv.d[iso]):"");
     $.append(el("h3",{class:"day"},label),...(wx?[el("p",{class:"wx"},wx)]:[]),...(ag?[el("p",{class:"ag"},ag)]:[]));
     for(const[sl,sn]of Object.entries(SLOT)){
       const k="trip-"+day+"-"+sl,own=mine[k],d=own?(own.off?null:own):(isStock?REC[day+"-"+sl]:null),a=d?d.ids.map(id=>m.get(id)).filter(Boolean):[];
@@ -389,7 +442,9 @@ home(){
     HR.append(el("h2",{},"Escolha a ocasião"));
     HR.append(el("div",{class:"g g2",style:"margin-top:0"},...Object.entries(OC).map(([k,n],ix)=>el("button",{class:"occ",onclick:()=>{oc=k;person=null;look=null;render();scrollTo(0,0)}},el("i",{},String(ix+1).padStart(2,"0")),el("b",{},n),el("small",{},LOOK[k][1])))));
     HR.append(el("button",{class:"link",onclick:()=>{oc="all";person=null;target=null;idx=0;render();scrollTo(0,0)}},el("span",{},"Ver todos os looks"),el("span",{},"›")));
-    HL.append(el("label",{class:"switch"},el("input",{type:"checkbox",checked:cold,onchange:e=>{cold=e.target.checked;todayL=null}}),"Está friozinho"));
+    HL.append(wxCard());
+    HL.append(el("label",{class:"switch"},el("input",{type:"checkbox",checked:cold,onchange:e=>{cold=e.target.checked;WX.manual.cold=1;todayL=null;render()}}),"Está friozinho"));
+    HL.append(el("label",{class:"switch"},el("input",{type:"checkbox",checked:rain,onchange:e=>{rain=e.target.checked;WX.manual.rain=1;todayL=null;render()}}),"Vai chover (evita camurça, tênis branco e calça clara)"));
     HR.append(backupCard());
     return;
   }
@@ -591,6 +646,7 @@ var blobURL=blobURL||{};
     const ids=[...new Set(Object.values(mine).map(d=>d&&d.asset).filter(Boolean))];
     await Promise.all(ids.map(async id=>{const b=await tx("blobs","readonly",o=>o.get(id));if(b)blobURL[id]=URL.createObjectURL(b)}));
     status="";render();
+    if(mine["wx-place"]){const c=mine["wxc-home"];if(c)WX.mem.home=c;wxApplyHome();render();wxRefreshHome()}
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
   }catch(e){status="Salvamento indisponível neste navegador.";render()}
 })();
