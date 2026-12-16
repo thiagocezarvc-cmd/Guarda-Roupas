@@ -8,7 +8,8 @@
   --shadow:0 1px 2px rgba(40,30,15,.05),0 8px 24px rgba(40,30,15,.06);
   --safe:env(safe-area-inset-bottom,0px);
 }
-@media(prefers-color-scheme:dark){:root{--bg:#12151d;--surface:#1b2030;--ink:#eef0f6;--ink-2:#c3c7d4;--mute:#a0a5b6;--line:#2c3244;--sand:#232839;--tile:#e9e4da;--accent:#eef0f6;--on-accent:#12151d;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12151d;--surface:#1b2030;--ink:#eef0f6;--ink-2:#c3c7d4;--mute:#a0a5b6;--line:#2c3244;--sand:#232839;--tile:#e9e4da;--accent:#eef0f6;--on-accent:#12151d;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}}
+:root[data-theme=dark]{--bg:#12151d;--surface:#1b2030;--ink:#eef0f6;--ink-2:#c3c7d4;--mute:#a0a5b6;--line:#2c3244;--sand:#232839;--tile:#e9e4da;--accent:#eef0f6;--on-accent:#12151d;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;overflow-x:hidden}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--f-ui);padding-bottom:calc(96px + var(--safe));-webkit-font-smoothing:antialiased}
@@ -194,7 +195,8 @@ input[type=file]{padding:18px 13px;border-style:dashed}
   --glass-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 10px 30px rgba(60,50,35,.10);
   --blur:blur(22px) saturate(1.6);
 }
-@media(prefers-color-scheme:dark){:root{--glass:rgba(34,41,62,.50);--glass-2:rgba(44,52,76,.70);--glass-line:rgba(255,255,255,.09);--glass-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 10px 30px rgba(0,0,0,.35)}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--glass:rgba(34,41,62,.50);--glass-2:rgba(44,52,76,.70);--glass-line:rgba(255,255,255,.09);--glass-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 10px 30px rgba(0,0,0,.35)}}
+:root[data-theme=dark]{--glass:rgba(34,41,62,.50);--glass-2:rgba(44,52,76,.70);--glass-line:rgba(255,255,255,.09);--glass-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 10px 30px rgba(0,0,0,.35)}
 html{background:var(--bg)}
 body{background:
   radial-gradient(70% 38% at 8% 0%,rgba(158,181,224,.55) 0%,transparent 70%),
@@ -202,10 +204,14 @@ body{background:
   radial-gradient(70% 40% at 0% 78%,rgba(190,208,176,.45) 0%,transparent 70%),
   radial-gradient(60% 40% at 100% 100%,rgba(205,190,230,.40) 0%,transparent 70%),var(--bg);
   background-attachment:fixed}
-@media(prefers-color-scheme:dark){body{background:
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) body{background:
   radial-gradient(70% 38% at 8% 0%,rgba(70,96,160,.45) 0%,transparent 70%),
   radial-gradient(60% 36% at 100% 22%,rgba(130,60,70,.38) 0%,transparent 70%),
   radial-gradient(70% 40% at 0% 78%,rgba(50,90,80,.35) 0%,transparent 70%),var(--bg);background-attachment:fixed}}
+:root[data-theme=dark] body{background:
+  radial-gradient(70% 38% at 8% 0%,rgba(70,96,160,.45) 0%,transparent 70%),
+  radial-gradient(60% 36% at 100% 22%,rgba(130,60,70,.38) 0%,transparent 70%),
+  radial-gradient(70% 40% at 0% 78%,rgba(50,90,80,.35) 0%,transparent 70%),var(--bg);background-attachment:fixed}
 .card,.occ,.link,.slot,.verdict,.empty,.fav,.seg,details.glass,.tile.card,.pk{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow)}
 .look .card{background:#f6f2eb;border-color:#d9d0bf;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
 .occ{box-shadow:var(--glass-shadow)}
@@ -242,3 +248,12 @@ details.glass .card{background:transparent;border:0;box-shadow:none;-webkit-back
   .stage{width:min(100%,calc((100dvh - 380px)*.8))}
   .homegrid .hr h2{margin-top:0}
 }
+
+/* ajustes */
+.tr{display:flex;gap:8px;align-items:center}
+.pill.gear{padding:8px 10px;display:flex}.pill.gear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sset h3{font:500 22px var(--f-display);margin:0 0 var(--sp-2)}
+.orow{display:flex;gap:8px;align-items:center;margin-top:8px}.orow input{margin-top:0;flex:1}.orow.off input{opacity:.5;text-decoration:line-through}
+.sset label{margin-top:var(--sp-3)}
+.sset .seg{margin-top:8px}
+.cpick button.acc{width:44px;height:44px}.cpick button.acc i{width:32px;height:32px}

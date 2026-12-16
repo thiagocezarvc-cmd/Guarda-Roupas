@@ -34,6 +34,31 @@ async function wxRefreshHome(force){
   await wxLoad("home",p.lat,p.lon,force);wxApplyHome();
   if(JSON.stringify([cold,rain,(WX.mem.home||{}).t])!==before&&tab==="home"&&!oc)render()}
 async function wxSetPlace(pl){await save("wx-place",pl);delete WX.mem.home;delete mine["wxc-home"];WX.manual={};await wxRefreshHome(true);render()}
+// ---- ajustes: perfil, tema e ocasiões ----
+const PREF0={name:"Thiago",name2:"Letícia",theme:"auto",accent:"navy"};
+const prefs=()=>({...PREF0,...(mine.prefs||{})});
+const N1=()=>prefs().name||PREF0.name,N2=()=>prefs().name2||PREF0.name2;
+const ACC={navy:["Azul-marinho","#1c2236","#eef0f6"],wine:["Bordô","#6e2433","#e8b4bf"],green:["Verde","#2f4a3a","#b5d3bd"],graphite:["Grafite","#2b2b2b","#e5e5e5"]};
+function applyPrefs(){
+  const p=prefs(),r=document.documentElement;
+  if(p.theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",p.theme);
+  const dark=p.theme==="dark"||(p.theme==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches),a=ACC[p.accent]||ACC.navy;
+  r.style.setProperty("--accent",dark?a[2]:a[1]);r.style.setProperty("--on-accent",dark?"#12151d":"#f4efe7");
+  const m=document.querySelector("meta[name=theme-color]");if(m)m.content=dark?"#12151d":"#f4efe7";
+  try{localStorage.setItem("gr-theme",JSON.stringify({t:p.theme,a:p.accent}))}catch(e){}
+}
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyPrefs)}catch(e){}
+const setPref=(k,v)=>{mine.prefs={...prefs(),[k]:v};applyPrefs();save("prefs",mine.prefs)};
+const ocset=()=>({hide:[],names:{},subs:{},custom:[],...(mine.ocset||{})});
+function applyOc(){
+  const s=ocset();
+  for(const k of Object.keys(OC0))delete OC0[k];Object.assign(OC0,OC_BASE);
+  for(const k of Object.keys(LOOK))delete LOOK[k];Object.assign(LOOK,JSON.parse(JSON.stringify(LOOK_BASE)));
+  for(const[k,n]of Object.entries(s.names))if(k in OC_BASE){OC0[k]=n;if(LOOK[k])LOOK[k][0]=n}
+  for(const c of s.custom){OC0[c.k]=c.name;LOOK[c.k]=[c.name,c.sub||""]}
+}
+const OCV=()=>{const h=ocset().hide;return Object.entries(OC0).filter(([k])=>!h.includes(k))};
+const saveOc=fn=>{const x=ocset();fn(x);mine.ocset=x;applyOc();save("ocset",x)};
 const docs=p=>Object.entries(mine).filter(([k])=>k.startsWith(p));
 const OFF=["t_rust"];
 const hidden=id=>{const d=mine["hide-"+id];return d?d.h!==0:OFF.includes(id)};
@@ -46,7 +71,7 @@ function herOpts(){
   idx=0;look=opts[0]||null;
 }
 const added=w=>docs("item-").filter(([,d])=>(d.who||"t")===w).map(([k,d])=>({...d,id:k,oc:d.oc||[],src:blobURL[d.asset]||"",user:1}));
-const withCol=i=>{const o=mine["color-"+i.id];return o&&COL[o.c]?{...i,color:o.c}:i};
+const withCol=i=>{const o=mine["color-"+i.id],p=mine["ocp-"+i.id];let r=i;if(o&&COL[o.c])r={...r,color:o.c};if(p&&Array.isArray(p.l))r={...r,oc:p.l};return r};
 const all=()=>BASE.concat(added("t")).map(withCol);
 const hers=()=>HER.concat(added("l")).map(withCol);
 const items=()=>all().filter(i=>!hidden(i.id));
@@ -98,7 +123,7 @@ let allWho="both",pf="all";
 const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
 function everyLook(w,keep){
   const src=w==="t"?items().filter(i=>(cold||!i.cold||i.id===keep)&&!(rain&&RAIN_AVOID.includes(i.id)&&i.id!==keep)):hers(),seen=new Map();
-  for(const o of Object.keys(OC)){
+  for(const[o]of OCV()){
     const of=c=>src.filter(i=>i.cat===c&&i.oc.includes(o));
     const base=of("dress").concat(of("swim")).map(d=>[d]);
     for(const t of of("top"))for(const b of of("bottom"))if(o==="treino"||match(t.color,b.color)>0.3)base.push([t,b]);
@@ -117,14 +142,14 @@ function everyLook(w,keep){
 }
 function allView(){
   title("Todos os looks","Passe pelas setas ou arraste o look");
-  $.append(el("div",{class:"row"},...[["both","Os dois"],["t","Thiago"],["l","Letícia"]].map(([k,n])=>el("button",{class:allWho===k?"main":null,"aria-pressed":String(allWho===k),onclick:()=>{allWho=k;idx=0;render()}},n))));
+  $.append(el("div",{class:"row"},...[["both","Os dois"],["t",N1()],["l",N2()]].map(([k,n])=>el("button",{class:allWho===k?"main":null,"aria-pressed":String(allWho===k),onclick:()=>{allWho=k;idx=0;render()}},n))));
   const t=allWho==="l"?[]:everyLook("t"),l=allWho==="t"?[]:everyLook("l");
   opts=[];for(let i=0;i<Math.max(t.length,l.length);i++){if(t[i])opts.push(t[i]);if(l[i])opts.push(l[i])}
   idx=Math.min(idx,Math.max(opts.length-1,0));look=opts[idx]||null;if(look&&sw[swk(look)])look.ids=sw[swk(look)];
   const back=el("span");
   if(!look){$.append(el("p",{class:"card"},"Ainda não há looks para mostrar."),back);return}
   const fk="fav-"+look.oc+"-"+look.ids.slice().sort().join("-");
-  $.append(el("p",{class:"note"},"Look de "+(look.who==="t"?"Thiago":"Letícia")+" · serve para: "+look.fits.map(o=>OC[o]).join(", ")),
+  $.append(el("p",{class:"note"},"Look de "+(look.who==="t"?N1():N2())+" · serve para: "+look.fits.map(o=>OC[o]).join(", ")),
     lookCard(look.ids,look.oc,look),
     el("div",{class:"pager"},el("button",{"aria-label":"Look anterior",disabled:opts.length<2,onclick:()=>step(-1)},"‹"),el("span",{role:"status"},(idx+1)+" de "+opts.length),el("button",{"aria-label":"Próximo look",disabled:opts.length<2,onclick:()=>step(1)},"›")),
     el("div",{class:"row"},el("button",{onclick:()=>{idx=Math.floor(Math.random()*opts.length);render()}},"Sortear"),
@@ -348,9 +373,26 @@ function wxCard(){
   return box;
 }
 const views={
+settings(){
+  title("Ajustes","Perfil, aparência e ocasiões");
+  const p=prefs(),sec=(t,...k)=>$.append(el("section",{class:"card sset"},el("h3",{},t),...k));
+  const n1=el("input",{type:"text",value:p.name,maxlength:24,onchange:e=>setPref("name",e.target.value.trim()||PREF0.name)}),
+        n2=el("input",{type:"text",value:p.name2,maxlength:24,onchange:e=>setPref("name2",e.target.value.trim()||PREF0.name2)});
+  sec("Perfil",el("label",{},"Seu nome",n1),el("label",{},"Segundo perfil (guarda-roupa de outra pessoa)",n2));
+  sec("Aparência",el("label",{},"Tema"),el("div",{class:"seg"},...[["auto","Automático"],["light","Claro"],["dark","Escuro"]].map(([k,n])=>el("button",{class:p.theme===k?"on":null,onclick:()=>setPref("theme",k)},n))),
+    el("label",{},"Cor de destaque"),el("div",{class:"cpick"},...Object.entries(ACC).map(([k,v])=>el("button",{type:"button",class:"acc"+(p.accent===k?" on":""),"aria-label":v[0],title:v[0],onclick:()=>setPref("accent",k)},el("i",{style:"background:"+v[1]})))));
+  const s=ocset(),rows=Object.entries(OC0).map(([k,n])=>{const hid=s.hide.includes(k),cust=s.custom.some(c=>c.k===k);
+    return el("div",{class:"orow"+(hid?" off":"")},el("input",{type:"text",value:n,maxlength:28,onchange:e=>{const v=e.target.value.trim();saveOc(x=>{if(cust){const c=x.custom.find(c=>c.k===k);if(c)c.name=v||c.name}else x.names[k]=v||OC_BASE[k]})}}),
+      el("button",{class:"mini ghost",onclick:()=>saveOc(x=>{if(cust)x.custom=x.custom.filter(c=>c.k!==k);else x.hide=hid?x.hide.filter(h=>h!==k):x.hide.concat(k)})},cust?"Excluir":hid?"Restaurar":"Remover"));});
+  const nn=el("input",{type:"text",placeholder:"Nova ocasião, ex.: Churrasco, Igreja",maxlength:28});
+  sec("Ocasiões",el("p",{class:"names"},"Renomeie, remova ou crie as suas. Depois marque, em cada peça, em quais ocasiões ela entra."),...rows,
+    el("div",{class:"orow"},nn,el("button",{class:"mini",onclick:()=>{const v=nn.value.trim();if(!v)return;saveOc(x=>x.custom.push({k:"u"+Date.now().toString(36),name:v,sub:""}))}},"Adicionar")));
+  sec("Clima",wxCard());
+  sec("Dados",backupCard());
+},
 mix(){
   title("Montar look","Escolha o que quer usar e veja o que combina");
-  $.append(el("div",{class:"seg"},...[["t","Thiago"],["l","Letícia"]].map(([k,n])=>el("button",{class:mixWho===k?"on":null,onclick:()=>{mixWho=k;mix={};render()}},n))));
+  $.append(el("div",{class:"seg"},...[["t",N1()],["l",N2()]].map(([k,n])=>el("button",{class:mixWho===k?"on":null,onclick:()=>{mixWho=k;mix={};render()}},n))));
   const sel=mixSel(),cats=MIXCATS[mixWho];
   if(sel.length){
     const occs=sel.reduce((a,i)=>a.filter(o=>i.oc.includes(o)),Object.keys(OC)),o=occs[0]||sel[0].oc[0]||"casual",ids=sel.map(i=>i.id),fk="fav-"+o+"-"+ids.slice().sort().join("-");
@@ -409,7 +451,7 @@ trip(){
       a.forEach(i=>need.add(i.id));
       const box=el("div",{class:"slot"},el("div",{class:"slot-h"},el("b",{},sn),d?el("span",{class:"tag"},OC[d.oc]):el("span",{class:"tag off"},"Sem look")));
       if(d)box.append(el("div",{class:"strip light"},...a.slice(0,6).map(i=>el("div",{},el("img",{src:i.src,alt:i.name,title:i.name})))),el("div",{class:"names"},a.map(i=>i.name).join(" · ")));
-      if(asking===k)box.append(el("p",{},"Qual é a ocasião?"),el("div",{class:"chips wrap"},...Object.entries(OC).map(([o,n])=>el("button",{onclick:()=>{asking=null;target={k,label:label+" · "+sn};tab="home";oc=o;person="t";makeOpts();render();scrollTo(0,0)}},n))));
+      if(asking===k)box.append(el("p",{},"Qual é a ocasião?"),el("div",{class:"chips wrap"},...OCV().map(([o,n])=>el("button",{onclick:()=>{asking=null;target={k,label:label+" · "+sn};tab="home";oc=o;person="t";makeOpts();render();scrollTo(0,0)}},n))));
       box.append(el("div",{class:"acts"},el("button",{class:"mini",onclick:()=>{asking=asking===k?null:k;render()}},asking===k?"Cancelar":d?"Trocar look":"Escolher look"),d&&el("button",{class:"mini ghost",onclick:()=>save(k,{off:1})},"Remover")));
       $.append(box);
     }
@@ -436,19 +478,19 @@ home(){
     $.append(el("div",{class:"homegrid"},HL,HR));
     const sets=el("details",{class:"glass sets",id:"ajustes",open:setsOpen,ontoggle:e=>{setsOpen=e.target.open}},el("summary",{},"Clima e ajustes"),wxCard(),
       el("label",{class:"switch"},el("input",{type:"checkbox",checked:cold,onchange:e=>{cold=e.target.checked;WX.manual.cold=1;todayL=null;render()}}),"Está friozinho"),
-      el("label",{class:"switch"},el("input",{type:"checkbox",checked:rain,onchange:e=>{rain=e.target.checked;WX.manual.rain=1;todayL=null;render()}}),"Vai chover (evita camurça, tênis branco e calça clara)"),
-      backupCard());
+      el("label",{class:"switch"},el("input",{type:"checkbox",checked:rain,onchange:e=>{rain=e.target.checked;WX.manual.rain=1;todayL=null;render()}}),"Vai chover (evita camurça, tênis branco e calça clara)"));
     const pill=el("button",{class:"pill",onclick:()=>{setsOpen=true;sets.open=true;sets.scrollIntoView({behavior:"smooth"})}},wd?(rain?"☂ ":cold?"❄ ":"☀ ")+wd.min+"–"+wd.max+"°":"Definir cidade");
+    const gear=el("button",{class:"pill gear","aria-label":"Ajustes",onclick:()=>go("settings")});gear.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
     const parts=tl?tl.ids.map(id=>mm.get(id)).filter(Boolean):[];
     HL.append(el("section",{class:"today"},
-      el("div",{class:"tt"},el("div",{},el("div",{class:"eyebrow"},hoje),el("h1",{},"Olá, Thiago")),pill),
+      el("div",{class:"tt"},el("div",{},el("div",{class:"eyebrow"},hoje),el("h1",{},"Olá, "+N1())),el("div",{class:"tr"},gear,pill)),
       tl?el("div",{class:"flat stage"},...parts.map(x=>el("img",{class:x.cat,src:x.src,alt:x.name}))):el("p",{class:"card"},"Ainda faltam peças para sugerir um look."),
       tl?el("div",{class:"tb"},el("div",{class:"eyebrow"},"Look de hoje"),el("div",{class:"tname"},LOOK[tl.oc][0]),el("p",{class:"tsub"},LOOK[tl.oc][1]),
         el("div",{class:"row"},el("button",{class:"main",onclick:()=>{oc=tl.oc;person="t";makeOpts();opts=[tl].concat(opts.filter(o=>o.key!==tl.key));idx=0;look=tl;render();scrollTo(0,0)}},"Ver look"),
           el("button",{class:"glassbtn",onclick:()=>{todayL=null;render()}},"Outro"))):null,
       el("div",{class:"cue","aria-hidden":"true"},"Ocasiões ↓")));
     HR.append(el("h2",{},"Ocasiões"));
-    HR.append(el("div",{class:"g g2",style:"margin-top:0"},...Object.entries(OC).map(([k,n],ix)=>el("button",{class:"occ",onclick:()=>{oc=k;person=null;look=null;render();scrollTo(0,0)}},el("i",{},String(ix+1).padStart(2,"0")),el("b",{},n),el("small",{},LOOK[k][1])))));
+    HR.append(el("div",{class:"g g2",style:"margin-top:0"},...OCV().map(([k,n],ix)=>el("button",{class:"occ",onclick:()=>{oc=k;person=null;look=null;render();scrollTo(0,0)}},el("i",{},String(ix+1).padStart(2,"0")),el("b",{},n),el("small",{},LOOK[k][1])))));
     HR.append(el("button",{class:"link",onclick:()=>{oc="all";person=null;target=null;idx=0;render();scrollTo(0,0)}},el("span",{},"Ver todos os looks"),el("span",{},"›")));
     HR.append(sets);
     return;
@@ -457,12 +499,12 @@ home(){
   const back=el("span");
   if(!person){
     title(OC[oc],"Quem está perguntando?");
-    $.append(el("div",{class:"g g2"},...[["t","Thiago"],["l","Letícia"]].map(([k,n])=>el("button",{style:"padding:34px 8px;font-weight:600",onclick:()=>{person=k;k==="t"?makeOpts():herOpts();render();scrollTo(0,0)}},n))),back);
+    $.append(el("div",{class:"g g2"},...[["t",N1()],["l",N2()]].map(([k,n])=>el("button",{style:"padding:34px 8px;font-weight:600",onclick:()=>{person=k;k==="t"?makeOpts():herOpts();render();scrollTo(0,0)}},n))),back);
     return;
   }
   if(person==="l"&&!look){
     const a=hers().filter(i=>i.oc.includes(oc));
-    $.append(el("p",{class:"card"},"Letícia, ainda não há peças separadas para “"+OC[oc]+"”. Você pode cadastrar em Roupas › Roupas Letícia e marcar essa ocasião."));
+    $.append(el("p",{class:"card"},N2()+", ainda não há peças separadas para “"+OC[oc]+"”. Você pode cadastrar em Roupas e marcar essa ocasião."));
     if(a.length)$.append(el("h2",{},"Peças que já combinam com a ocasião"),el("div",{class:"g g3"},...a.map(i=>tile(i))));
     $.append(back);return;
   }
@@ -480,10 +522,10 @@ home(){
 closet(){
   if(piece==="new")return addForm();
   if(piece){const i=(who==="l"?hers():all()).find(x=>x.id===piece);if(i)return detail(i)}
-  const sw=el("div",{class:"seg"},...[["t","Thiago"],["l","Letícia"]].map(([k,n])=>el("button",{class:who===k?"on":null,"aria-pressed":String(who===k),onclick:()=>{who=k;cf="all";render()}},n)));
+  const sw=el("div",{class:"seg"},...[["t",N1()],["l",N2()]].map(([k,n])=>el("button",{class:who===k?"on":null,"aria-pressed":String(who===k),onclick:()=>{who=k;cf="all";render()}},n)));
   const C=who==="l"?CATL:CAT,list=who==="l"?hers():all();
   if(cf!=="all"&&!C[cf])cf="all";
-  title(who==="l"?"Guarda-roupa da Letícia":"Guarda-roupa",list.length+" peças");
+  title(who==="l"?"Guarda-roupa de "+N2():"Guarda-roupa",list.length+" peças");
   $.append(sw,el("div",{class:"chips"},...[["all","Todas"]].concat(Object.entries(C).filter(([c])=>list.some(i=>i.cat===c))).map(([k,n])=>el("button",{class:cf===k?"on":null,"aria-pressed":String(cf===k),onclick:()=>{cf=k;render()}},n))));
   for(const[c,n]of Object.entries(C)){if(cf!=="all"&&cf!==c)continue;const a=list.filter(i=>i.cat===c);if(!a.length)continue;
     $.append(el("h2",{},n+" · "+a.length),el("div",{class:"g g3",style:"margin-top:0"},...a.map(i=>{const t=tile(i,()=>{piece=i.id;idx=0;pf="all";render();scrollTo(0,0)});if(who==="t"&&hidden(i.id))t.style.opacity=".4";return t})))}
@@ -521,7 +563,8 @@ function detail(i){
       el("div",{class:"cpick"},...Object.entries(COL).map(([k,v])=>el("button",{type:"button","aria-label":v[0],title:v[0],class:k===i.color?"on":null,onclick:()=>save("color-"+i.id,{c:k})},el("i",{style:"background:"+v[1]})))),
       has&&orig&&orig!==i.color?el("button",{class:"mini ghost",style:"margin-top:10px",onclick:()=>save("color-"+i.id,null)},"Voltar à cor original ("+(COL[orig]?COL[orig][0]:orig)+")"):null));
   }
-  if(who==="t"&&i.oc.length)$.append(el("div",{class:"tags"},...i.oc.map(o=>el("span",{class:"tag"},OC[o]))));
+  $.append(el("div",{class:"card"},el("b",{},"Ocasiões desta peça"),el("p",{class:"names"},"Toque para marcar onde ela entra nos looks."),
+    el("div",{class:"chips wrap"},...OCV().map(([k,n])=>{const on=i.oc.includes(k);return el("button",{class:on?"on":null,"aria-pressed":String(on),onclick:()=>save("ocp-"+i.id,{l:on?i.oc.filter(x=>x!==k):i.oc.concat(k)})},n)}))));
   $.append(el("div",{class:"row"},who==="t"&&el("button",{onclick:()=>save("hide-"+i.id,{h:hidden(i.id)?0:1})},hidden(i.id)?"Voltar a usar":"Não sugerir"),
     i.user?el("button",{onclick:e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Toque de novo para excluir";return}piece=null;save(i.id,null);assets?.delete(i.asset).catch(()=>{})}},"Excluir"):null));
   const back=el("span");
@@ -549,7 +592,7 @@ async function shrink(file){
   return new Promise(r=>alpha?c.toBlob(r,"image/png"):c.toBlob(r,"image/jpeg",.85));
 }
 function addForm(){
-  title(who==="l"?"Peça da Letícia":"Nova peça","O app tira o fundo da foto sozinho");
+  title(who==="l"?"Peça de "+N2():"Nova peça","O app tira o fundo da foto sozinho");
   const file=el("input",{type:"file",accept:"image/*"}),name=el("input",{type:"text",maxlength:"40",placeholder:"Ex.: Dry fit cinza Nike"});
   const cat=el("select",{},...Object.entries(who==="l"?CATL:CAT).map(([k,n])=>el("option",{value:k},n)));
   const cor={value:"preto"},chosen=el("b",{class:"cname"},COL.preto[0]),hint=el("p",{class:"cutmsg"}),pick=el("div",{class:"cpick"});
@@ -557,7 +600,7 @@ function addForm(){
   const setCor=(k,manual)=>{cor.value=k;if(manual)manualColor=true;chosen.textContent=COL[k][0];pick.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k))};
   for(const[k,v]of Object.entries(COL))pick.append(el("button",{type:"button","data-k":k,class:k==="preto"?"on":null,"aria-label":v[0],title:v[0],onclick:()=>{setCor(k,true);hint.textContent=""}},el("i",{style:"background:"+v[1]})));
   const autoColor=()=>{if(manualColor)return;const c=mode==="cut"&&res&&res.ok?res.canvas:src,k=c&&detectColor(c,COL);if(k){setCor(k,false);hint.textContent="Cor detectada pela foto. Toque em outra se não estiver certo."}};
-  const boxes=Object.entries(OC).map(([k,n])=>el("label",{class:"chk"},el("input",{type:"checkbox",value:k}),n));
+  const boxes=OCV().map(([k,n])=>el("label",{class:"chk"},el("input",{type:"checkbox",value:k}),n));
   const msg=el("p",{role:"status"});
   // recorte automático
   let src=null,res=null,mode="cut";
@@ -616,9 +659,9 @@ function render(){
   const sig=[tab,oc,person,piece,who,target&&target.k].join("|");$.classList.toggle("enter",sig!==lastSig);lastSig=sig;
   if(piece==="new"&&$.querySelector("input[type=file]"))return;
   $.textContent="";
-  if(tab==="home"&&oc||tab==="closet"&&piece){
-    const lbl=tab==="closet"?"Roupas":target?"Mala":"Ocasiões";
-    $.append(el("button",{class:"back",onclick:()=>{if(tab==="closet"){piece=null;look=null;$.textContent="";render()}else go(target?"trip":"home")}},el("span",{},"‹"),lbl));
+  if(tab==="home"&&oc||tab==="closet"&&piece||tab==="settings"){
+    const lbl=tab==="settings"?"Início":tab==="closet"?"Roupas":target?"Mala":"Ocasiões";
+    $.append(el("button",{class:"back",onclick:()=>{if(tab==="settings")go("home");else if(tab==="closet"){piece=null;look=null;$.textContent="";render()}else go(target?"trip":"home")}},el("span",{},"‹"),lbl));
   }
   views[tab]();
   if(status)$.append(el("p",{style:"font-size:13px;margin-top:18px"},status));
@@ -650,7 +693,7 @@ var blobURL=blobURL||{};
     // troca /_blob/<id> por URLs locais
     const ids=[...new Set(Object.values(mine).map(d=>d&&d.asset).filter(Boolean))];
     await Promise.all(ids.map(async id=>{const b=await tx("blobs","readonly",o=>o.get(id));if(b)blobURL[id]=URL.createObjectURL(b)}));
-    status="";render();
+    applyPrefs();applyOc();status="";render();
     if(mine["wx-place"]){const c=mine["wxc-home"];if(c)WX.mem.home=c;wxApplyHome();render();wxRefreshHome()}
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
   }catch(e){status="Salvamento indisponível neste navegador.";render()}
