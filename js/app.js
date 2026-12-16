@@ -222,7 +222,7 @@ const check=(k,text)=>el("label",{class:"pk"+(mine[k]?" done":"")},el("input",{t
 let mix={},mixWho="t";
 const MIXCATS={t:["top","bottom","shoe","watch","cap","glass"],l:["top","bottom","dress","swim","shoe","bag","acc"]};
 const mixPool=()=>mixWho==="l"?hers():items();
-let bagOpen=false,useOpen=null;
+let bagOpen=false,useOpen=null,setsOpen=false;
 // mala por viagem: "tbag-<viagem>-<peça>"; a seleção antiga (sem viagem) vale para a Stock Car
 const bagSet=(t=tripSel)=>{const a=docs("tbag-"+t+"-").map(([k])=>k.slice(("tbag-"+t+"-").length));return new Set(a.length||t!=="stock"?a:docs("bag-").map(([k])=>k.slice(4)))};
 async function bagSave(id,on){
@@ -432,20 +432,25 @@ home(){
   if(oc==="all")return allView();
   if(!oc){
     const hoje=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
-    $.append(el("header",{class:"hd"},el("div",{class:"eyebrow"},hoje),el("h1",{},"Olá, Thiago")));
-    const tl=todayLook(),mm=new Map(items().map(x=>[x.id,x])),HL=el("div",{class:"hl"}),HR=el("div",{class:"hr"});
+    const tl=todayLook(),mm=new Map(items().map(x=>[x.id,x])),HL=el("div",{class:"hl"}),HR=el("div",{class:"hr"}),wd=(WX.mem.home||{}).d&&WX.mem.home.d[isoDay()];
     $.append(el("div",{class:"homegrid"},HL,HR));
-    if(tl){const parts=tl.ids.map(id=>mm.get(id)).filter(Boolean).slice(0,4);
-      HL.append(el("section",{class:"hero"},el("div",{class:"eyebrow"},"Look de hoje"),el("div",{class:"name"},LOOK[tl.oc][0]),
-        el("div",{class:"strip"},...parts.map(x=>el("div",{},el("img",{src:x.src,alt:x.name})))),
-        el("button",{onclick:()=>{oc=tl.oc;person="t";makeOpts();opts=[tl].concat(opts.filter(o=>o.key!==tl.key));idx=0;look=tl;render();scrollTo(0,0)}},"Ver look")))}
-    HR.append(el("h2",{},"Escolha a ocasião"));
+    const sets=el("details",{class:"glass sets",id:"ajustes",open:setsOpen,ontoggle:e=>{setsOpen=e.target.open}},el("summary",{},"Clima e ajustes"),wxCard(),
+      el("label",{class:"switch"},el("input",{type:"checkbox",checked:cold,onchange:e=>{cold=e.target.checked;WX.manual.cold=1;todayL=null;render()}}),"Está friozinho"),
+      el("label",{class:"switch"},el("input",{type:"checkbox",checked:rain,onchange:e=>{rain=e.target.checked;WX.manual.rain=1;todayL=null;render()}}),"Vai chover (evita camurça, tênis branco e calça clara)"),
+      backupCard());
+    const pill=el("button",{class:"pill",onclick:()=>{setsOpen=true;sets.open=true;sets.scrollIntoView({behavior:"smooth"})}},wd?(rain?"☂ ":cold?"❄ ":"☀ ")+wd.min+"–"+wd.max+"°":"Definir cidade");
+    const parts=tl?tl.ids.map(id=>mm.get(id)).filter(Boolean):[];
+    HL.append(el("section",{class:"today"},
+      el("div",{class:"tt"},el("div",{},el("div",{class:"eyebrow"},hoje),el("h1",{},"Olá, Thiago")),pill),
+      tl?el("div",{class:"flat stage"},...parts.map(x=>el("img",{class:x.cat,src:x.src,alt:x.name}))):el("p",{class:"card"},"Ainda faltam peças para sugerir um look."),
+      tl?el("div",{class:"tb"},el("div",{class:"eyebrow"},"Look de hoje"),el("div",{class:"tname"},LOOK[tl.oc][0]),el("p",{class:"tsub"},LOOK[tl.oc][1]),
+        el("div",{class:"row"},el("button",{class:"main",onclick:()=>{oc=tl.oc;person="t";makeOpts();opts=[tl].concat(opts.filter(o=>o.key!==tl.key));idx=0;look=tl;render();scrollTo(0,0)}},"Ver look"),
+          el("button",{class:"glassbtn",onclick:()=>{todayL=null;render()}},"Outro"))):null,
+      el("div",{class:"cue","aria-hidden":"true"},"Ocasiões ↓")));
+    HR.append(el("h2",{},"Ocasiões"));
     HR.append(el("div",{class:"g g2",style:"margin-top:0"},...Object.entries(OC).map(([k,n],ix)=>el("button",{class:"occ",onclick:()=>{oc=k;person=null;look=null;render();scrollTo(0,0)}},el("i",{},String(ix+1).padStart(2,"0")),el("b",{},n),el("small",{},LOOK[k][1])))));
     HR.append(el("button",{class:"link",onclick:()=>{oc="all";person=null;target=null;idx=0;render();scrollTo(0,0)}},el("span",{},"Ver todos os looks"),el("span",{},"›")));
-    HL.append(wxCard());
-    HL.append(el("label",{class:"switch"},el("input",{type:"checkbox",checked:cold,onchange:e=>{cold=e.target.checked;WX.manual.cold=1;todayL=null;render()}}),"Está friozinho"));
-    HL.append(el("label",{class:"switch"},el("input",{type:"checkbox",checked:rain,onchange:e=>{rain=e.target.checked;WX.manual.rain=1;todayL=null;render()}}),"Vai chover (evita camurça, tênis branco e calça clara)"));
-    HR.append(backupCard());
+    HR.append(sets);
     return;
   }
   
